@@ -1,0 +1,13 @@
+it/csa/sinergia/client_doc/controllers/UserManagerControllerReferenceLimitTest.class
+it/csa/sinergia/client_doc/services/ItemServiceImplRootsTest.class
+it/csa/sinergia/foundation/FoundationNamespaceTest.class
+it/csa/sinergia/client/controller/FavoriteClientHopTest.class
+it/csa/sinergia/client/security/SecurityUtilsTest.class
+it/csa/sinergia/client/controller/ItemManagerPreviewTest.class
+it/csa/sinergia/client_doc/utils/RequestScopedExecutorTest.class
+it/csa/sinergia/client_doc/services/ItemServiceImplRootsTest$1.class
+it/csa/sinergia/client_doc/services/UserServiceImplCatalogTest.class
+it/csa/sinergia/client/BuildPropertiesTestConfig.class
+it/csa/sinergia/client_doc/services/ItemServiceImplRootsTest$2.class
+it/csa/sinergia/client_doc/controllers/UserManagerControllerReferenceLimitTest$1.class
+it/csa/sinergia/client/service/UserLoginServiceTest.class

@@ -19,20 +19,25 @@ class ItemHierarchyJsonContractTest {
     void parentAndAncestorsKeepTheirFullIdentifiersAcrossTheClientRoundTrip() throws Exception {
         ObjectId root = new ObjectId("6ab6e0d1757c3a44c677887a");
         ObjectId parent = new ObjectId("6ab77c8b58b78b52e447cd3a");
+        ObjectId linkedFolder = new ObjectId("6ab77c8b58b78b52e447cd3b");
         ItemDTO item = new ItemDTO();
         item.setSinergiaEntityModelId(root);
         item.setSinergiaParentId(parent);
         item.setSinergiaAncestors(List.of(root));
+        item.setSinergiaLinkedFolderIds(List.of(linkedFolder));
 
         String json = mapper.writeValueAsString(item);
         assertThat(mapper.readTree(json).get("sinergiaEntityModelId").asText()).isEqualTo(root.toHexString());
         assertThat(mapper.readTree(json).get("sinergiaParentId").asText()).isEqualTo(parent.toHexString());
         assertThat(mapper.readTree(json).get("sinergiaAncestors").get(0).asText()).isEqualTo(root.toHexString());
+        assertThat(mapper.readTree(json).has("sinergiaLinkedFolderIds")).isFalse();
 
         ItemDTO received = mapper.readValue(json, ItemDTO.class);
         assertThat(received.getSinergiaEntityModelId()).isEqualTo(root);
         assertThat(received.getSinergiaParentId()).isEqualTo(parent);
         assertThat(received.getSinergiaAncestors()).containsExactly(root);
+        // Il campo non è esposto nel DTO pubblico: la lettura verrà aggiunta con controlli ACL.
+        assertThat(received.getSinergiaLinkedFolderIds()).isEmpty();
     }
 
     @Test
@@ -40,6 +45,17 @@ class ItemHierarchyJsonContractTest {
         ItemDTO received = mapper.readValue(mapper.writeValueAsString(new ItemDTO()), ItemDTO.class);
         assertThat(received.getSinergiaParentId()).isNull();
         assertThat(received.getSinergiaAncestors()).isEmpty();
+        assertThat(received.getSinergiaLinkedFolderIds()).isEmpty();
+    }
+
+    @Test
+    void clientCannotSetSecondaryFolderLinksThroughNormalItemPayload() throws Exception {
+        ObjectId linkedFolder = new ObjectId("6ab77c8b58b78b52e447cd3b");
+        ItemDTO received = mapper.readValue(
+                "{\"sinergiaLinkedFolderIds\":[\"" + linkedFolder.toHexString() + "\"]}",
+                ItemDTO.class);
+
+        assertThat(received.getSinergiaLinkedFolderIds()).isEmpty();
     }
 
     @Test

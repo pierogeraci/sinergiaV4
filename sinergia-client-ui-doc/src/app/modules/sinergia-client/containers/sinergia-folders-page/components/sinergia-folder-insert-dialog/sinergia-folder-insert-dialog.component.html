@@ -48,16 +48,35 @@
         <dt>{{ 'sinergia-client.folders.insert.destination' | translate }}</dt>
         <dd>{{ data.folder.title }}</dd>
       </dl>
+      <fieldset class="fd__choice" [disabled]="saving">
+        <legend class="fd__label">{{ 'sinergia-client.folders.insert.mode-legend' | translate }}</legend>
+        <label class="fd__option" [class.fd__option--on]="mode === 'link'">
+          <input type="radio" name="fd-mode" value="link" [checked]="mode === 'link'" (change)="setMode('link')">
+          <span>
+            <b>{{ 'sinergia-client.folders.insert.link-here' | translate }}</b>
+            <small>{{ 'sinergia-client.folders.insert.link-help' | translate }}</small>
+          </span>
+        </label>
+        <label class="fd__option" [class.fd__option--on]="mode === 'move'">
+          <input type="radio" name="fd-mode" value="move" [checked]="mode === 'move'" (change)="setMode('move')">
+          <span>
+            <b>{{ 'sinergia-client.folders.insert.move-here' | translate }}</b>
+            <small>{{ 'sinergia-client.folders.insert.move-help' | translate }}</small>
+          </span>
+        </label>
+      </fieldset>
       <p *ngIf="location === 'none'" class="fd__note">{{ 'sinergia-client.folders.insert.now-none' | translate }}</p>
       <p *ngIf="location === 'loading'" class="fd__note" role="status">
         <mat-spinner [diameter]="14"></mat-spinner> {{ 'sinergia-client.folders.insert.reading-location' | translate }}
       </p>
-      <p *ngIf="location === 'known'" class="fd__note fd__note--warn" role="alert">
-        {{ 'sinergia-client.folders.insert.now-in-1' | translate }} <b>{{ locationPath }}</b>. {{ 'sinergia-client.folders.insert.move-1' | translate }} <b>{{ 'sinergia-client.folders.insert.move-2' | translate }}</b>.
-      </p>
-      <p *ngIf="location === 'unknown'" class="fd__note fd__note--warn" role="alert">
-        {{ 'sinergia-client.folders.insert.now-unknown' | translate }} {{ 'sinergia-client.folders.insert.move-1' | translate }} <b>{{ 'sinergia-client.folders.insert.move-2' | translate }}</b>.
-      </p>
+      <ng-container *ngIf="location === 'known' || location === 'unknown'">
+        <p class="fd__note" [class.fd__note--warn]="mode === 'move'" [attr.role]="mode === 'move' ? 'alert' : 'status'">
+          <ng-container *ngIf="location === 'known'">{{ 'sinergia-client.folders.insert.now-in-1' | translate }} <b>{{ locationPath }}</b>.</ng-container>
+          <ng-container *ngIf="location === 'unknown'">{{ 'sinergia-client.folders.insert.now-unknown' | translate }}</ng-container>
+          <ng-container *ngIf="mode === 'move'"> {{ 'sinergia-client.folders.insert.move-1' | translate }} <b>{{ 'sinergia-client.folders.insert.move-2' | translate }}</b>.</ng-container>
+          <ng-container *ngIf="mode === 'link'"> {{ 'sinergia-client.folders.insert.link-keeps' | translate }}</ng-container>
+        </p>
+      </ng-container>
       <p *ngIf="saveError" class="fd__state fd__state--error" role="alert">{{ saveError }}</p>
     </ng-container>
   </mat-dialog-content>
@@ -69,7 +88,7 @@
       <button type="button" class="fd__btn fd__btn--primary"
               [disabled]="saving || location === 'loading'" (click)="confirm()">
         <mat-spinner *ngIf="saving" [diameter]="14"></mat-spinner>
-        {{ (chosen.currentParentId ? 'sinergia-client.folders.insert.move-here' : 'sinergia-client.folders.insert.add') | translate }}
+        {{ (mode === 'link' ? 'sinergia-client.folders.insert.link-here' : 'sinergia-client.folders.insert.move-here') | translate }}
       </button>
     </ng-container>
   </mat-dialog-actions>

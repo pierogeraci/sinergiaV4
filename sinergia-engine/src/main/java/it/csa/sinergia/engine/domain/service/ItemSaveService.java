@@ -140,6 +140,9 @@ public class ItemSaveService implements ItemSaveUseCase {
             document = persisted;
         } else {
             document = itemDocumentMapper.domainObj2OutputObject(item);
+            // I collegamenti a cartelle sono stato server-owned; un item nuovo non può
+            // introdurli tramite il normale endpoint di salvataggio.
+            document.setSinergiaLinkedFolderIds(new ArrayList<>());
             if (document.getData() != null) document.getData().keySet().removeAll(auditNames);
             // Un item nuovo non ha condivisioni: il payload non può crearle.
             it.csa.sinergia.engine.domain.utils.ItemCollaborators.restoreServerOwned(document.getData(), null);

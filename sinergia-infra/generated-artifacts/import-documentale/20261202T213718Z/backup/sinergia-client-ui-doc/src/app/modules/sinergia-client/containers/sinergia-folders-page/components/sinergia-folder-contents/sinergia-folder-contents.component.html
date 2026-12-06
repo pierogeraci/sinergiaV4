@@ -1,0 +1,185 @@
+<div *ngIf="loading" class="fc-feedback" role="status">
+  <mat-spinner [diameter]="16"></mat-spinner>
+  {{ ckey('sinergia-client.folders.contents.reading') | translate }}
+</div>
+
+<div *ngIf="!loading && error" class="fc-feedback fc-feedback--error" role="alert">
+  {{ ckey('sinergia-client.folders.contents.error') | translate }}
+  <button type="button" class="fc-link" (click)="retry.emit()">{{ 'sinergia-client.folders.retry' | translate }}</button>
+</div>
+
+<ng-container *ngIf="!loading && !error && children">
+  <div *ngIf="truncated" class="fc-feedback fc-feedback--warning" role="status">
+    {{ ckey('sinergia-client.folders.contents.truncated') | translate }}
+  </div>
+
+  <div *ngIf="groups.length && rows === null" class="fc-feedback fc-feedback--warning" role="status">
+    {{ 'sinergia-client.folders.contents.fields-error' | translate }}
+    <button type="button" class="fc-link" (click)="retry.emit()">{{ 'sinergia-client.folders.retry' | translate }}</button>
+  </div>
+
+  <!-- Sottocartelle -->
+  <section class="fc-card" aria-labelledby="fc-folders-title">
+    <div class="fc-card__head">
+      <h3 id="fc-folders-title" class="fc-eyebrow">
+        <mat-icon aria-hidden="true">folder</mat-icon>
+        {{ 'sinergia-client.folders.contents.subfolders' | translate }}
+        <span class="fc-cnt">{{ folders.length }}</span>
+      </h3>
+    </div>
+    <div *ngIf="folders.length === 0" class="fc-empty">{{ 'sinergia-client.folders.contents.no-subfolders' | translate }}</div>
+    <div *ngIf="folders.length" class="fc-tblwrap">
+      <table class="fc-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'sinergia-client.folders.kind.sub' | translate }}</th>
+            <th scope="col" class="fc-num">{{ 'sinergia-client.folders.contents.subfolders' | translate }}</th>
+            <th scope="col" class="fc-num">{{ 'sinergia-client.folders.contents.documents' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let folder of folders; trackBy: trackNode">
+            <td>
+              <button type="button" class="fc-link fc-link--strong" (click)="openFolder.emit(folder)">
+                <mat-icon aria-hidden="true">folder</mat-icon>
+                <span>{{ folder.title }}</span>
+              </button>
+            </td>
+            <td class="fc-num">{{ count(folder.folderCount) ?? '—' }}</td>
+            <td class="fc-num">{{ count(folder.itemCount) ?? '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Documenti, uno blocco per tipo -->
+  <section *ngIf="groups.length === 0" class="fc-card" aria-labelledby="fc-items-title">
+    <div class="fc-card__head">
+      <h3 id="fc-items-title" class="fc-eyebrow">
+        <mat-icon aria-hidden="true">description</mat-icon>
+        {{ 'sinergia-client.folders.contents.documents' | translate }}
+      </h3>
+    </div>
+    <div class="fc-empty">{{ ckey('sinergia-client.folders.contents.no-docs') | translate }}</div>
+  </section>
+
+  <section *ngFor="let group of groups; trackBy: trackGroup" class="fc-card"
+           [attr.aria-label]="'sinergia-client.folders.contents.group-aria' | translate:{label: group.label, n: group.items.length}">
+    <div class="fc-card__head fc-card__head--table">
+      <h3 class="fc-eyebrow">
+        <mat-icon aria-hidden="true">description</mat-icon>
+        {{ group.label }}
+        <span class="fc-cnt">{{ filteredItems(group).length }}</span>
+      </h3>
+      <div class="fc-card__tools">
+        <label class="fc-action-picker">
+          <mat-icon aria-hidden="true">checklist</mat-icon>
+          <select [disabled]="bulkActionRunning || selectedCount(group) === 0 || commonActions(group).length === 0"
+                  [attr.aria-label]="'sinergia-client.folders.contents.actions' | translate"
+                  (change)="runCommonAction(group, $event)">
+            <option value="">
+              {{ (selectedCount(group) ? 'sinergia-client.folders.contents.common-actions-count' : 'sinergia-client.folders.contents.common-actions') | translate:{count: selectedCount(group)} }}
+            </option>
+            <option *ngFor="let action of commonActions(group)" [value]="action.name">
+              {{ actionLabel(action) }}
+            </option>
+          </select>
+          <mat-icon class="fc-action-picker__arrow" aria-hidden="true">expand_more</mat-icon>
+        </label>
+        <label class="fc-search">
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <input type="search" [attr.aria-label]="'sinergia-client.folders.contents.search-aria' | translate:{label: group.label}"
+                 [placeholder]="'sinergia-client.folders.contents.search-placeholder' | translate"
+                 [value]="searchValue(group)" (input)="search(group, $any($event.target).value)">
+          <button *ngIf="searchValue(group)" type="button"
+                  [attr.aria-label]="'sinergia-client.folders.contents.clear-search' | translate"
+                  (click)="search(group, '')"><mat-icon>close</mat-icon></button>
+        </label>
+      </div>
+    </div>
+    <div class="fc-tblwrap" *ngIf="tableOf(group.entityName) as table">
+      <table class="fc-table fc-table--data">
+        <colgroup>
+          <col class="fc-select-col">
+          <col *ngFor="let column of table.columns" [style.width.px]="columnWidth(group, column)">
+          <col class="fc-actions-col">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" class="fc-select-col">
+              <mat-checkbox color="primary" [disabled]="bulkActionRunning"
+                            [checked]="pageSelectionState(group).checked"
+                            [indeterminate]="pageSelectionState(group).indeterminate"
+                            [attr.aria-label]="'sinergia-client.folders.contents.select-page' | translate"
+                            (change)="togglePageSelection(group, $event.checked)"></mat-checkbox>
+            </th>
+            <th *ngFor="let column of table.columns" scope="col" [ngClass]="table.tableConfig[column]?.style"
+                [attr.aria-sort]="sortDirection(group, column)">
+              <button type="button" class="fc-sort" [disabled]="table.tableConfig[column]?.sortable !== '1'"
+                      [attr.aria-label]="'sinergia-client.folders.contents.sort-aria' | translate:{field: columnLabel(table, column)}"
+                      (click)="toggleSort(group, column)">
+                {{ columnLabel(table, column) }}
+                <mat-icon *ngIf="table.tableConfig[column]?.sortable === '1'" aria-hidden="true">{{ sortIcon(group, column) }}</mat-icon>
+              </button>
+              <span class="fc-resize-handle" role="separator" tabindex="0" aria-orientation="vertical"
+                    [attr.aria-label]="'sinergia-client.folders.contents.resize-aria' | translate:{field: columnLabel(table, column)}"
+                    (pointerdown)="beginResize($event, group, column)"
+                    (keydown)="resizeByKeyboard($event, group, column)"
+                    (click)="$event.stopPropagation()"></span>
+            </th>
+            <th scope="col" class="fc-actions"><span class="visually-hidden">{{ 'sinergia-client.folders.contents.actions' | translate }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of pagedItems(group); trackBy: trackNode">
+            <td class="fc-select-col">
+              <mat-checkbox color="primary" [disabled]="bulkActionRunning"
+                            [checked]="isSelected(group, item)"
+                            [attr.aria-label]="'sinergia-client.folders.contents.select-item' | translate:{title: item.title || ('sinergia-client.folders.untitled' | translate)}"
+                            (change)="toggleSelected(group, item, $event.checked)"></mat-checkbox>
+            </td>
+            <td *ngFor="let column of table.columns" [ngClass]="table.tableConfig[column]?.style">
+              <sinergia-table-cell [config]="table.tableConfig[column]"
+                                   [value]="valueOf(item, column)"
+                                   (open)="openItem.emit(item)"></sinergia-table-cell>
+            </td>
+            <td class="fc-actions">
+              <button type="button" class="fc-iconbtn" [title]="'sinergia-client.folders.contents.open' | translate"
+                      [attr.aria-label]="'sinergia-client.folders.contents.open-of' | translate:{title: item.title || ('sinergia-client.folders.untitled' | translate)}"
+                      (click)="openItem.emit(item)">
+                <mat-icon>visibility</mat-icon>
+              </button>
+              <button *ngIf="canRemove(item)" type="button" class="fc-iconbtn" [title]="'sinergia-client.folders.remove.title' | translate"
+                      [attr.aria-label]="'sinergia-client.folders.contents.remove-of' | translate:{title: item.title || ('sinergia-client.folders.untitled' | translate)}"
+                      (click)="removeItem.emit(item)">
+                <mat-icon>link_off</mat-icon>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredItems(group).length === 0">
+            <td class="fc-empty-row" [attr.colspan]="table.columns.length + 2">
+              {{ 'sinergia-client.folders.contents.search-empty' | translate }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="doc-home-pager" [attr.aria-label]="'Paginazione ' + group.label">
+      <span class="doc-home-pager__range">{{ rangeStart(group) }}–{{ rangeEnd(group) }} di {{ filteredItems(group).length }}</span>
+      <label>
+        Righe per pagina
+        <select [attr.aria-label]="'Righe per pagina ' + group.label" [value]="pageSize(group)"
+                (change)="changePageSize(group, $event)">
+          <option *ngFor="let size of pageSizes" [value]="size" [selected]="size === pageSize(group)">{{ size }}</option>
+        </select>
+      </label>
+      <span class="doc-home-pager__spacer"></span>
+      <button type="button" aria-label="Pagina precedente" [disabled]="pageIndex(group) === 0"
+              (click)="goToPage(group, pageIndex(group) - 1)">‹</button>
+      <button type="button" class="is-current" aria-current="page" disabled>{{ pageIndex(group) + 1 }}</button>
+      <button type="button" aria-label="Pagina successiva" [disabled]="!hasNextPage(group)"
+              (click)="goToPage(group, pageIndex(group) + 1)">›</button>
+    </div>
+  </section>
+</ng-container>

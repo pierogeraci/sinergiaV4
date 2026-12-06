@@ -1,0 +1,205 @@
+// Stile comune delle finestre Inserisci e Togli della pagina Cartelle.
+.fd {
+  color: #1f2937;
+  font-size: 13px;
+}
+
+.fd__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+
+  mat-icon {
+    flex: none;
+    color: #005aa9;
+  }
+}
+
+.fd__body {
+  min-width: min(560px, 80vw);
+}
+
+.fd__label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+.fd__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #c7d0da;
+  border-radius: 6px;
+  font: inherit;
+
+  &:focus {
+    outline: 2px solid #005aa9;
+    outline-offset: 0;
+    border-color: #005aa9;
+  }
+}
+
+.fd__hint {
+  margin: 6px 0 10px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.fd__results {
+  max-height: 340px;
+  overflow: auto;
+}
+
+.fd__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  color: #6b7280;
+}
+
+.fd__state--error {
+  color: #b42318;
+}
+
+.fd__state--warning {
+  color: #92400e;
+}
+
+.fd__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fd__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid #eef2f6;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #eef4fa;
+  }
+}
+
+.fd__type {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e6f0fa;
+  color: #00468a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fd__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fd__where {
+  flex: none;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.fd__summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 0 0 12px;
+
+  dt {
+    color: #6b7280;
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.fd__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f4f7fa;
+}
+
+.fd__note--warn {
+  display: block;
+  background: #fff7e6;
+  color: #7a4b00;
+}
+
+.fd__link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #005aa9;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fd__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fd__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid #c7d0da;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: .6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #005aa9;
+    outline-offset: 1px;
+  }
+}
+
+.fd__btn--primary {
+  border-color: #23445c;
+  background: #23445c;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: #1b3548;
+  }
+}

@@ -119,6 +119,51 @@
   font-size: 12px;
 }
 
+.fd__choice {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 6px;
+
+  legend {
+    float: none;
+    width: auto;
+    margin-bottom: 4px;
+    font-size: 13px;
+  }
+}
+
+.fd__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #d5dbe3;
+  border-radius: 6px;
+  cursor: pointer;
+
+  input {
+    margin-top: 3px;
+  }
+
+  b,
+  small {
+    display: block;
+  }
+
+  small {
+    color: #6b7280;
+    font-size: 12px;
+  }
+}
+
+.fd__option--on {
+  border-color: #23445c;
+  background: #f2f6fa;
+}
+
 .fd__summary {
   display: grid;
   grid-template-columns: max-content 1fr;

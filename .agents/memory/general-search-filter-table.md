@@ -20,3 +20,15 @@ description: Perché la ricerca nella filter-table restituiva sempre tutta la li
 - `data.title` è null negli item esistenti: `fillTitleFallback()` in ItemService lo popola dalla prima proprietà stringa searchable non vuota; il widget ha anche una colonna Titolo di fallback (type 'link', così viewItemDetails apre la form dell'item) quando tableConfig è vuota per searchResults.
 - `closeInputFilter()` del search input va protetto con null-check su matDialogRef (componente usato anche fuori dialog).
 - Non mappati (scartati dal sanitizer): state/workflow_ended, generalTAG, generalASSET.
+
+## Contratto del campo «Cerca» (dicembre 2026, sostituisce i punti sopra sull'espansione)
+- Testo diviso in termini (virgolette = frase, massimo 10): ogni termine deve corrispondere in almeno un'alternativa; alternative = titolo, proprietà ricercabili testo/numero/data/riferimento (anche nei gruppi, percorso `data.<gruppo>.<figlio>`), id esatto, tag, file.
+- Il vincolo vive in `lookupRestrictions` (gruppo AND di gruppi OR), non più in `OR_GROUPED`: un solo gruppo OR globale non può esprimere «tutti i termini». Con filtri tag/file espliciti nella stessa richiesta i tre restano in OR dentro la stessa espressione.
+- Numeri e date entrano solo se il termine può esserlo (evita `$expr` su termini alfabetici); i percorsi passati al confronto scalare devono avere nomi validi, altrimenti la query dà 500.
+- Riferimenti: si cerca la copia salvata (`title`, `repr.it`, `repr.en`), non la destinazione. Scelta di costo, accettata come limite: una destinazione rinominata si trova col nome vecchio.
+- File: i percorsi derivano dai contenuti della definizione corrente; file salvati sotto nomi di contenuto rinominati non si trovano (vale anche per il filtro file esplicito, preesistente).
+- Verifica sui dati: i gruppi strutturati sono liste di righe, il vecchio percorso piatto non trovava mai nulla.
+- Nei test con mock la ricerca generale ora esegue anche la sonda dei file: uno stub generico della collection etichetta tutto come «Asset».
+
+**Why:** richiesta dell'utente di applicare tutti e sei i miglioramenti proposti.
+**How to apply:** nuove alternative vanno aggiunte al gruppo del termine; non tornare a OR_GROUPED per il testo libero.

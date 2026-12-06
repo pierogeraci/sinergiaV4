@@ -1,0 +1,163 @@
+package it.csa.sinergia.engine.application.startup;
+
+import it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase;
+import it.csa.sinergia.engine.domain.model.SinergiaContent;
+import it.csa.sinergia.engine.domain.model.SinergiaEntity;
+import it.csa.sinergia.engine.domain.model.SinergiaProperty;
+import it.csa.sinergia.engine.domain.utils.ConstEvent;
+import it.csa.sinergia.engine.infrastructure.rest.adapter.RestTemplateService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.*;
+
+/**
+ * Riesegue automaticamente il sync di tutte le entità engine-native verso zoon-entity
+ * ad ogni riavvio di zoon-engine. Questo evita che le correzioni al codice di sync
+ * richiedano un trigger manuale via curl dopo ogni restart.
+ *
+ * Gira in un thread separato per non bloccare l'avvio del servizio.
+ * Esegue fino a MAX_RETRY tentativi, attendendo RETRY_DELAY_MS tra l'uno e l'altro,
+ * per dare tempo a zoon-entity di essere disponibile.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class EntitySyncStartupRunner {
+
+    private static final int MAX_RETRY = 10;
+    private static final long RETRY_DELAY_MS = 6_000L;
+
+    private final SinergiaEntityUseCase sinergiaEntityUseCase;
+    private final RestTemplateService restTemplateService;
+    private final ConstEvent constEvent;
+
+    @Value("${KEYCLOAK_REALM:master}")
+    private String tenantId;
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void onApplicationReady() {
+        Thread syncThread = new Thread(this::syncAllEntities, "entity-sync-startup");
+        syncThread.setDaemon(true);
+        syncThread.start();
+    }
+
+    private void syncAllEntities() {
+        log.info("EntitySyncStartupRunner: avvio sync automatico entità engine-native (tenant={}).", tenantId);
+
+        List<SinergiaEntity> entities = loadEntitiesWithRetry();
+        if (entities == null || entities.isEmpty()) {
+            log.info("EntitySyncStartupRunner: nessuna entità engine-native trovata su MongoDB. Sync non necessario.");
+            return;
+        }
+
+        log.info("EntitySyncStartupRunner: trovate {} entità da sincronizzare.", entities.size());
+        int successCount = 0;
+        int failCount = 0;
+
+        for (SinergiaEntity entity : entities) {
+            try {
+                syncEntity(entity);
+                successCount++;
+                log.info("EntitySyncStartupRunner: sync OK per '{}'.", entity.getEntityName());
+            } catch (Exception e) {
+                failCount++;
+                log.warn("EntitySyncStartupRunner: sync fallito per '{}': {}.", entity.getEntityName(), e.getMessage());
+            }
+        }
+
+        log.info("EntitySyncStartupRunner: sync completato. Successi={}, Fallimenti={}.", successCount, failCount);
+    }
+
+    /**
+     * Carica le entità da MongoDB con retry, attendendo che zoon-entity sia disponibile.
+     */
+    private List<SinergiaEntity> loadEntitiesWithRetry() {
+        for (int attempt = 1; attempt <= MAX_RETRY; attempt++) {
+            try {
+                List<SinergiaEntity> entities = sinergiaEntityUseCase.findAllSinergiaEntityModel(tenantId);
+                log.info("EntitySyncStartupRunner: caricamento entità riuscito al tentativo {}.", attempt);
+                return entities != null ? entities : new ArrayList<>();
+            } catch (Exception e) {
+                log.warn("EntitySyncStartupRunner: tentativo {}/{} fallito ({}). Attendo {}ms...",
+                        attempt, MAX_RETRY, e.getMessage(), RETRY_DELAY_MS);
+                if (attempt < MAX_RETRY) {
+                    sleep(RETRY_DELAY_MS);
+                }
+            }
+        }
+        log.error("EntitySyncStartupRunner: impossibile caricare le entità dopo {} tentativi. Sync annullato.", MAX_RETRY);
+        return new ArrayList<>();
+    }
+
+    /**
+     * Invia il payload di sync per una singola entità a zoon-entity,
+     * con lo stesso formato usato da SinergiaEntityListener per gli eventi CREATED/UPDATED.
+     */
+    private void syncEntity(SinergiaEntity entity) {
+        Map<String, Object> body = new HashMap<>();
+        body.put(ENTITY_ID, entity.getId().toHexString());
+        body.put(ENTITY_TYPE, entity.getEntityName());
+        body.put("creatable", entity.isCreatable());
+        if (entity.getLabelSingle() != null) {
+            Map<String, String> labelSingle = new HashMap<>();
+            labelSingle.put("it", entity.getLabelSingle().getIt());
+            labelSingle.put("en", entity.getLabelSingle().getEn());
+            body.put("labelSingle", labelSingle);
+        }
+        if (entity.getLabelMulti() != null) {
+            Map<String, String> labelMulti = new HashMap<>();
+            labelMulti.put("it", entity.getLabelMulti().getIt());
+            labelMulti.put("en", entity.getLabelMulti().getEn());
+            body.put("labelMulti", labelMulti);
+        }
+        body.put("sinergiaFolder", entity.isSinergiaFolder());
+        // "" = nessuna scelta: la stringa vuota cancella anche un valore già sincronizzato.
+        body.put("openPropertyName", entity.getOpenPropertyName() == null ? "" : entity.getOpenPropertyName());
+        // Lista vuota = ordine naturale: svuota anche un ordine già sincronizzato.
+        body.put("tableColumnOrder", entity.getTableColumnOrder() == null
+                ? new ArrayList<String>() : new ArrayList<>(entity.getTableColumnOrder()));
+        body.put("properties", it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildForSync(entity,
+                ref -> sinergiaEntityUseCase.findByIdNotDeleted(ref.getId(), tenantId).getEntityName()));
+        body.put("layout", it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildLayout(entity));
+        body.put("assets", buildAssetsPayload(entity));
+
+        Map<String, String> headers = new HashMap<>();
+        headers.put(ID_ORGANIZATION, tenantId);
+
+        restTemplateService.put(constEvent.getUrlEntitySinergiaEntity(), headers, body, Object.class);
+    }
+
+    /**
+     * The legacy configuration endpoints are not available for Engine-native entities.
+     * Send their embedded resources explicitly so zoon-entity can build the form
+     * component together with the regular property components.
+     */
+    private List<Map<String, Object>> buildAssetsPayload(SinergiaEntity entity) {
+        return it.csa.sinergia.engine.domain.utils.EntityFormPayload.buildAssets(entity, name -> {
+            try {
+                return sinergiaEntityUseCase.findByNameLastVersionAnyStatus(name, tenantId);
+            } catch (Exception e) {
+                log.warn("EntitySyncStartupRunner: entità contenuta '{}' non risolvibile: {}", name, e.getMessage());
+                return null;
+            }
+        });
+    }
+
+    private void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}

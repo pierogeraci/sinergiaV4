@@ -1,0 +1,23 @@
+<div class="eu-gen position-relative">
+  <header class="eu-gen-head">
+    <span class="eu-gen-kicker">LINGUA</span>
+    <h2>{{'sinergia-settings.general-settings.language.subtitle' | translate}}</h2>
+    <p>{{'sinergia-settings.general-settings.language.description' | translate}}</p>
+  </header>
+
+  <form *ngIf="!isLoading" [formGroup]="sinergiaForm" id="sinergiaForm" autocomplete="off" class="eu-gen-form">
+    <div class="eu-gen-select">
+      <sinergia-select [language]="language" [formCtl]="sinergiaForm.get('language')" [config]="config" [optionsList]="optionlist"></sinergia-select>
+    </div>
+    <button type="button" class="eu-gen-save"
+            [disabled]="!sinergiaForm.dirty || !sinergiaForm.value.language"
+            (click)="sendGeneralSettigs()">
+      {{'sinergia-settings.change-password-settings.save.button' | translate}}
+    </button>
+  </form>
+
+  <!-- Spinner -->
+  <div *ngIf="isLoading" class="eu-gen-loading">
+    <mat-progress-spinner strokeWidth="2" [diameter]="40" color="primary" mode="indeterminate"></mat-progress-spinner>
+  </div>
+</div>

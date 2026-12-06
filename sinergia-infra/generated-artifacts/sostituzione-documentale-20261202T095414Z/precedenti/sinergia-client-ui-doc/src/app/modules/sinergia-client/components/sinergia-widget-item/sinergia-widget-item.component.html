@@ -1,0 +1,408 @@
+          <!-- Barra risultati: ritorno all'elenco, posizione e record vicini -->
+          <ng-template #resultControls>
+          <div class="eu-result-controls">
+            <button type="button" class="eu-return" (click)="goBack()" [disabled]="isLoading">
+              <mat-icon aria-hidden="true">arrow_back</mat-icon> {{returnLabel}}
+            </button>
+            <ng-container *ngIf="!!recordNavigation && item.id !== 'create_new'">
+              <span class="eu-result-position" [attr.aria-label]="'Record ' + recordNavigation.index + ' di ' + recordNavigation.total">
+                <b>{{recordNavigation.index}}</b> di {{recordNavigation.total}}<ng-container *ngIf="recordNavigation.label"> · {{recordNavigation.label}}</ng-container>
+              </span>
+              <button type="button" (click)="openSiblingRecord(recordNavigation.previous)"
+                      [disabled]="!recordNavigation.previous || editMode || isLoading"
+                      [matTooltip]="editMode ? 'Salva o annulla le modifiche per cambiare record' : ''">
+                <mat-icon aria-hidden="true">chevron_left</mat-icon> Precedente
+              </button>
+              <button type="button" class="eu-next" (click)="openSiblingRecord(recordNavigation.next)"
+                      [disabled]="!recordNavigation.next || editMode || isLoading"
+                      [matTooltip]="editMode ? 'Salva o annulla le modifiche per cambiare record' : ''">
+                Successivo <mat-icon aria-hidden="true">chevron_right</mat-icon>
+              </button>
+            </ng-container>
+          </div>
+          </ng-template>
+
+<!-- h-100, non vh-100: questo div non parte dal bordo della viewport (è annidato
+     sotto l'header dell'app e dentro l'area router-outlet, già alta esattamente
+     lo spazio disponibile). vh-100 lo rendeva alto quanto l'intera viewport pur
+     partendo più in basso, facendolo traboccare oltre il fondo visibile (sotto
+     la barra fissa dell'app): la gerarchia annidata (sidenav Note, pannello,
+     lista) ereditava quel riferimento sbagliato e l'ultima riga finiva
+     fisicamente fuori dallo schermo. -->
+<div class="container-fluid p-0 position-relative h-100">
+  <section *ngIf="itemLoadError" class="eu-item-load-error" role="alert" aria-live="assertive">
+    <mat-icon aria-hidden="true">error_outline</mat-icon>
+    <div class="eu-item-load-error__copy">
+      <h2>{{ 'sinergia-widget-item.load-error.title' | translate }}</h2>
+      <p>{{ itemLoadError }}</p>
+      <div class="eu-item-load-error__actions">
+        <button type="button" class="eu-primary-button" (click)="retryItemLoad()" [disabled]="isLoading">
+          {{ 'sinergia-widget-item.load-error.retry' | translate }}
+        </button>
+        <button type="button" class="eu-outline-button" (click)="goBack()" [disabled]="isLoading">
+          {{ 'sinergia-widget-item.load-error.back' | translate }}
+        </button>
+      </div>
+    </div>
+  </section>
+  <div class="d-flex h-100" [hidden]="!!itemLoadError">
+    <mat-sidenav-container class="flex-grow-1" [hasBackdrop]="false">
+      <!-- Sidenav start -->
+      <mat-sidenav #sidenavNote mode="side" position="end" role="navigation"
+                   class="pt-1 px-3 zs-width-max--320 sinergia-widget-item__notes-sidenav"
+                   [mode]="screenWidth > 1199 ? 'side' : 'over'">
+        <!-- Note & Attachments -->
+        <sinergia-notes-attachs [item]="item.details"
+                            (listChange)="notesAttachs = $event"
+                            (closeNoteSidenav)="sidenavNote.close()">
+        </sinergia-notes-attachs>
+      </mat-sidenav>
+
+      <mat-sidenav-content class="overflow-hidden">
+        <div class="eu-record-page" [class.is-editing]="editMode">
+
+          <!-- Intestazione del record -->
+          <header class="eu-record-head" [ngStyle]="{'border-left-color': !!item?.config?.color ? item.config.color : 'transparent'}">
+            <div class="eu-record-title-wrap">
+              <div class="eu-record-symbol" aria-hidden="true">
+                <mat-icon>{{isFolderEntity ? 'folder' : 'description'}}</mat-icon>
+              </div>
+              <div class="eu-title-copy">
+                <div class="eu-title-line">
+                  <h1 *ngIf="!editMode || !titleFormControl || titleFormControl.disabled" class="text-truncate text-[16px]"
+                      [matTooltip]="recordTitle">{{recordTitle || (item.id === 'create_new' ? 'Nuovo record' : '')}}</h1>
+                  <mat-form-field *ngIf="editMode && !!titleFormControl && titleFormControl.enabled"
+                                  [color]="'accent'" floatLabel="never" subscriptSizing="dynamic" class="eu-title-field">
+                    <input matInput class="eu-item-title" type="text"
+                           placeholder="{{getPlaceholderHeader()}}"
+                           aria-label="Titolo"
+                           [formControl]="titleFormControl"
+                           [ngClass]="{'sinergia__error': !isValid(itemHeaderFields[0])}">
+                  </mat-form-field>
+                  <span class="eu-state-pill eu-state-pill--soft">{{item?.config?.labelMultilingual?.[language]}}</span>
+                  <span class="eu-state-pill" *ngIf="item.id !== 'create_new'">
+                    <span aria-hidden="true" [class.is-done]="isWorkflowCompleted()"></span>
+                    {{!hasWorkflowInstance() ? ('sinergia-widget-item.header.state.not-started' | translate)
+                      : (isWorkflowCompleted() ? (getWorkflowState() || ('sinergia-widget-item.header.state.completed' | translate))
+                      : (getWorkflowState() || ('sinergia-widget-item.header.state.in-progress' | translate)))}}
+                  </span>
+                  <span class="eu-state-pill eu-state-pill--shared" *ngIf="item?.details?.data?.hasCollaborator === '1'">
+                    <mat-icon aria-hidden="true">people</mat-icon> {{'sinergia-item.item-is-shared.label' | translate}}
+                  </span>
+                  <button type="button" class="eu-favorite" *ngIf="item.id !== 'create_new'"
+                          [class.is-active]="isItemFavorite()"
+                          [attr.aria-pressed]="isItemFavorite()"
+                          [attr.aria-label]="isItemFavorite() ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'"
+                          [matTooltip]="isItemFavorite() ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'"
+                          (click)="setFavorite()">
+                    <mat-icon>{{isItemFavorite() ? 'star' : 'star_border'}}</mat-icon>
+                  </button>
+                  <!-- Tag del record, accanto al preferito -->
+                  <div class="eu-record-tags eu-record-tags--inline"
+                       *ngIf="item.id !== 'create_new' && (item?.tags?.length > 0 || permissionTags?.addable || permissionTags?.removable)">
+                    <mat-chip-set role="listbox" aria-label="Tag del record">
+                      <mat-chip role="option" matTooltip="{{tag.name}}" class="zs-width-max--120" *ngFor="let tag of item.tags" color="primary"
+                                attr.aria-label="{{tag.name}}"
+                                (removed)="removeItemTag(tag)"
+                                [removable]="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID">
+                        <div class="text-truncate">{{tag.name}}</div>
+                        <button matChipRemove type="button"
+                                *ngIf="!!this.permissionTags.removable && !!this.item.details?.data?.jcrUUID"
+                                [attr.aria-label]="'Rimuovi tag ' + tag.name">
+                          <mat-icon aria-hidden="true">cancel</mat-icon>
+                        </button>
+                      </mat-chip>
+                    </mat-chip-set>
+                    <button type="button" class="eu-tag-add" (click)="viewTags()"
+                            *ngIf="(permissionTags?.addable || permissionTags?.removable) && !!item?.details?.data?.jcrUUID">
+                      <mat-icon aria-hidden="true">{{item?.tags?.length > 0 ? 'edit' : 'add'}}</mat-icon>
+                      {{item?.tags?.length > 0 ? 'Gestisci tag' : 'Aggiungi tag'}}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="eu-record-meta" *ngIf="item.id !== 'create_new'">
+                  <span class="text-truncate"><b>{{'sinergia-widget-item.header.asegnee.label' | translate}}</b>
+                    <span [matTooltip]="getAssignee()">{{getAssignee() || '—'}}</span></span>
+                  <i aria-hidden="true"></i>
+                  <span class="text-truncate"><b>{{'sinergia-widget-item.header.other_assegnees.label' | translate}}</b>
+                    <span [matTooltip]="getOtherAssignee()">{{getOtherAssignee() || '—'}}</span></span>
+                  <ng-container *ngIf="hasWorkflowInstance()">
+                    <i aria-hidden="true"></i>
+                    <a href="javascript:void(0)" (click)="showWorkflowChart()" [tabindex]="getHeaderStateTabIndex()">
+                      <span data-testid="workflow-state">Storia dell'istanza</span>
+                    </a>
+                  </ng-container>
+                  <ng-container *ngIf="lastModified">
+                    <i aria-hidden="true"></i>
+                    <span class="eu-received">Aggiornato il {{lastModified}}</span>
+                  </ng-container>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="eu-record-actions">
+              <!-- consultazione da un altro record: sola lettura -->
+              <ng-container *ngIf="!!isVerifyModifyMode()">
+                <span class="eu-readonly-note">{{'sinergia-client.widget-item.read-only-mode.label' | translate}}</span>
+                <button type="button" class="eu-outline-button" (click)="enableOriginalPermissions()"
+                        matTooltip="{{'sinergia-client.widget-item.read-only-mode.tooltip' | translate}}">
+                  {{'sinergia-client.widget-item.read-only-mode.button' | translate}}
+                </button>
+              </ng-container>
+
+              <!-- azione personalizzata in evidenza (es. Protocolla) -->
+              <button type="button" class="eu-outline-button" *ngIf="!!featuredAction"
+                      [disabled]="isIdividualActionButtonDisabled(featuredAction) || isLoading"
+                      (click)="executeAction(featuredAction)">
+                <mat-icon aria-hidden="true">{{featuredAction.icon || 'bolt'}}</mat-icon>
+                {{featuredAction.labelMultilingual?.[language]}}
+              </button>
+
+              <!-- azioni comuni -->
+              <button type="button" class="eu-outline-button" [matMenuTriggerFor]="recordMenu" aria-label="Azioni comuni">
+                Azioni <mat-icon aria-hidden="true">expand_more</mat-icon>
+              </button>
+              <mat-menu #recordMenu="matMenu" xPosition="before" class="eu-record-menu">
+                <button mat-menu-item *ngIf="canEdit && !editMode" (click)="beginEdit()">
+                  <mat-icon>edit</mat-icon><span>Modifica record</span>
+                </button>
+                <button mat-menu-item *ngIf="item.id !== 'create_new'" (click)="copyRecordLink()">
+                  <mat-icon>link</mat-icon><span>Copia collegamento</span>
+                </button>
+                <button mat-menu-item *ngIf="item.id !== 'create_new'" (click)="setFavorite()">
+                  <mat-icon>{{isItemFavorite() ? 'star' : 'star_border'}}</mat-icon>
+                  <span>{{isItemFavorite() ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'}}</span>
+                </button>
+                <button mat-menu-item (click)="viewTags()"
+                        [disabled]="(!permissionTags?.addable && !permissionTags?.removable) || !item?.details?.data?.jcrUUID">
+                  <mat-icon>local_offer</mat-icon><span>{{'sinergia-client-w-item.header.tag-tooltip' | translate}}</span>
+                </button>
+                <button mat-menu-item (click)="assignCollaborator()" [disabled]="disabledAssignCollaboratorButton()">
+                  <mat-icon>group_add</mat-icon><span>{{'sinergia-client-w-item.header.add-collaborator-tooltip' | translate}}</span>
+                </button>
+                <button mat-menu-item (click)="sidenavNote.toggle()">
+                  <mat-icon>sticky_note_2</mat-icon><span>{{'sinergia-client.w-note.title' | translate}}{{notesAttachs.length ? ' (' + notesAttachs.length + ')' : ''}}</span>
+                </button>
+                <ng-container *ngFor="let action of otherMenuActions">
+                  <button mat-menu-item *ngIf="!isIndividualActionButtonHidden(action)"
+                          [class.eu-danger]="action.actionType === 'Elimina'"
+                          [disabled]="isIdividualActionButtonDisabled(action) || isLoading"
+                          (click)="executeAction(action)">
+                    <mat-icon>{{action.icon || (action.actionType === 'Elimina' ? 'delete' : 'play_arrow')}}</mat-icon>
+                    <span>{{action.labelMultilingual?.[language]}}</span>
+                  </button>
+                </ng-container>
+                <ng-container *ngFor="let action of systemActions">
+                  <button mat-menu-item *ngIf="!isIndividualActionButtonHidden(action)"
+                          [disabled]="isIdividualActionButtonDisabled(action) || isLoading"
+                          (click)="executeAction(action)">
+                    <mat-icon>{{action.icon || 'play_arrow'}}</mat-icon>
+                    <span>{{action.labelMultilingual?.[language]}}</span>
+                  </button>
+                </ng-container>
+              </mat-menu>
+
+              <!-- lettura / modifica -->
+              <ng-container *ngIf="!editMode; else editButtons">
+                <button type="button" class="eu-primary-button" *ngIf="canEdit" (click)="beginEdit()" [disabled]="isLoading">
+                  <mat-icon aria-hidden="true">edit</mat-icon> Modifica
+                </button>
+              </ng-container>
+              <ng-template #editButtons>
+                <button type="button" class="eu-outline-button" (click)="cancelEdit()" [disabled]="isLoading">Annulla</button>
+                <button type="button" class="eu-primary-button" *ngIf="!!saveAction"
+                        [disabled]="isIdividualActionButtonDisabled(saveAction) || isLoading"
+                        (click)="saveEdit()">
+                  <mat-icon aria-hidden="true">check</mat-icon> {{item.id === 'create_new' ? 'Salva' : 'Salva modifiche'}}
+                </button>
+              </ng-template>
+            </div>
+          </header>
+
+          <!-- Tab del record -->
+          <nav class="eu-tabs" role="tablist" aria-label="Sezioni del record">
+            <button type="button" role="tab" *ngIf="hasAssetContent && item.id !== 'create_new'"
+                    [class.is-active]="activeSection === 'anteprima'" [attr.aria-selected]="activeSection === 'anteprima'"
+                    (click)="selectSection('anteprima')">
+              <mat-icon aria-hidden="true">visibility</mat-icon> Anteprima
+            </button>
+            <button type="button" role="tab"
+                    [class.is-active]="activeSection === 'dettaglio'" [attr.aria-selected]="activeSection === 'dettaglio'"
+                    (click)="selectSection('dettaglio')">
+              <mat-icon aria-hidden="true">article</mat-icon> {{'sinergia-widget-item.tab-details.label' | translate}}
+            </button>
+            <button type="button" role="tab" *ngIf="showDocumentsSection"
+                    [class.is-active]="activeSection === 'documenti'" [attr.aria-selected]="activeSection === 'documenti'"
+                    (click)="selectSection('documenti')">
+              <mat-icon aria-hidden="true">attach_file</mat-icon> Documenti e collegamenti
+              <b *ngIf="documentTabCount !== null">{{documentTabCount}}</b>
+            </button>
+            <button type="button" role="tab" *ngIf="item.id !== 'create_new'"
+                    [class.is-active]="activeSection === 'storia'" [attr.aria-selected]="activeSection === 'storia'"
+                    (click)="selectSection('storia')">
+              <mat-icon aria-hidden="true">history</mat-icon> {{'sinergia-widget-item.tab-history.label' | translate}}
+              <b *ngIf="historyCount !== null">{{historyCount}}</b>
+            </button>
+            <span class="eu-editing-label" *ngIf="editMode" role="status">
+              <span aria-hidden="true"></span> {{item.id === 'create_new' ? 'Nuovo record' : 'Modifica in corso'}}
+            </span>
+          </nav>
+
+          <!-- Contenuto del record: con documenti, l'anteprima resta a sinistra in tutti i tab -->
+          <div class="eu-record-body zs-scrollbar" #itemContainer>
+            <sinergia-item-preview *ngIf="hasAssetContent && item.id !== 'create_new'; else plainBody" #previewCmp
+                                   [item]="item.buffer"
+                                   [showSummary]="activeSection === 'anteprima'"
+                                   (assetCount)="setDocumentCount($event)"
+                                   (assetsChange)="documentAssets = $event">
+              <ng-container *ngTemplateOutlet="recordSections"></ng-container>
+            </sinergia-item-preview>
+            <ng-template #plainBody>
+              <div class="eu-plain-body"><ng-container *ngTemplateOutlet="recordSections"></ng-container></div>
+            </ng-template>
+          </div>
+
+          <ng-template #recordSections>
+            <section [hidden]="activeSection !== 'dettaglio'" aria-label="Dettaglio">
+              <div class="eu-card eu-record-detail-card">
+                <div class="eu-section-head">
+                  <div>
+                    <span class="eu-card-kicker">{{editMode ? 'MODIFICA' : 'DETTAGLIO'}}</span>
+                    <h2>{{item?.config?.labelMultilingual?.[language]}}</h2>
+                    <p *ngIf="!editMode && canEdit">Consultazione: usa «Modifica» in alto per aggiornare i dati.</p>
+                    <p *ngIf="!editMode && !canEdit && item.id !== 'create_new'">Non hai i permessi per modificare questo record.</p>
+                    <p *ngIf="editMode">Le modifiche vengono salvate solo con «Salva modifiche».</p>
+                  </div>
+                </div>
+                <div class="eu-detail-form" [class.is-reading]="!editMode">
+                  <sinergia-item-details [itemData]="item.details" [sinergiaForm]="sinergiaForm"></sinergia-item-details>
+                </div>
+                <div class="eu-access-note" *ngIf="editMode">
+                  <mat-icon aria-hidden="true">lock_outline</mat-icon>
+                  <span><b>Riservatezza</b> · I campi che non puoi modificare restano in sola lettura secondo i permessi del tuo profilo.</span>
+                </div>
+                <div class="eu-form-actions" *ngIf="editMode">
+                  <button type="button" class="eu-outline-button" (click)="cancelEdit()" [disabled]="isLoading">Annulla</button>
+                  <button type="button" class="eu-primary-button" *ngIf="!!saveAction"
+                          [disabled]="isIdividualActionButtonDisabled(saveAction) || isLoading"
+                          (click)="saveEdit()">
+                    <mat-icon aria-hidden="true">check</mat-icon> {{item.id === 'create_new' ? 'Salva' : 'Salva modifiche'}}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section [hidden]="activeSection !== 'documenti'" aria-label="Documenti e collegamenti">
+              <div class="eu-card eu-documents-card" *ngIf="showDocumentsTab || hasAssetContent">
+                <div class="eu-section-head">
+                  <div>
+                    <span class="eu-card-kicker">FASCICOLO DIGITALE</span>
+                    <h2>Documenti e collegamenti</h2>
+                    <p>{{editMode ? 'Aggiungi, sostituisci o rimuovi i documenti: le modifiche si salvano con il record.'
+                      : (documentTabCount || 0) + ((documentTabCount === 1) ? ' documento associato' : ' documenti associati') + ' a questo record.'}}</p>
+                  </div>
+                  <button type="button" class="eu-outline-button" *ngIf="!editMode && canEdit && showDocumentsTab" (click)="beginEdit('documenti')">
+                    <mat-icon aria-hidden="true">add</mat-icon> Aggiungi documento
+                  </button>
+                </div>
+
+                <!-- lettura: elenco dei file -->
+                <div class="eu-file-list" *ngIf="!editMode">
+                  <div class="eu-file-row" *ngFor="let doc of documentAssets">
+                    <span class="eu-file-icon" aria-hidden="true"><mat-icon>description</mat-icon></span>
+                    <span class="eu-file-info">
+                      <strong [matTooltip]="doc.name">{{doc.name}}</strong>
+                      <span>{{doc.description}}</span>
+                    </span>
+                    <span class="eu-file-date">{{doc.date}}</span>
+                    <span class="eu-role-pill" *ngIf="doc.principal">PRINCIPALE</span>
+                    <button type="button" [attr.aria-label]="'Apri ' + doc.name" matTooltip="Versioni e anteprima completa"
+                            (click)="previewCmp?.openFullPreview(doc.asset)"><mat-icon>open_in_new</mat-icon></button>
+                    <button type="button" [attr.aria-label]="'Scarica ' + doc.name" matTooltip="Scarica"
+                            (click)="previewCmp?.download(doc.asset)"><mat-icon>download</mat-icon></button>
+                  </div>
+                  <div class="eu-file-row" *ngFor="let attachment of recordAttachments">
+                    <span class="eu-file-icon is-attachment" aria-hidden="true"><mat-icon>attach_file</mat-icon></span>
+                    <span class="eu-file-info">
+                      <strong [matTooltip]="attachment.originalFilename || attachment.title">{{attachment.originalFilename || attachment.title || 'Allegato'}}</strong>
+                      <span>Allegato{{attachment.fileExtension ? ' · ' + (attachment.fileExtension.replace('.', '') | uppercase) : ''}}</span>
+                    </span>
+                    <span class="eu-file-date">{{attachment.creationDate | date:'dd/MM/yyyy'}}</span>
+                    <button type="button" [attr.aria-label]="'Scarica ' + (attachment.originalFilename || attachment.title)" matTooltip="Scarica"
+                            (click)="downloadAttachment(attachment)"><mat-icon>download</mat-icon></button>
+                  </div>
+                  <p class="eu-empty-note" *ngIf="documentAssets.length === 0 && recordAttachments.length === 0">Nessun documento per questo record.</p>
+                </div>
+
+                <!-- modifica: gestione completa dei documenti -->
+                <div class="eu-documents-body" *ngIf="showDocumentsTab" [hidden]="!editMode">
+                  <sinergia-item-assets class="h-100" [item]="item.details" [selectedAssetTab]="activeSection === 'documenti'"
+                                       (principalChange)="previewCmp?.reload(true)"></sinergia-item-assets>
+                </div>
+              </div>
+              <div class="eu-card eu-related-card" [hidden]="!isViewSidenavRelated">
+                <div class="eu-section-head">
+                  <div>
+                    <span class="eu-card-kicker">COLLEGAMENTI</span>
+                    <h2>Record collegati</h2>
+                  </div>
+                </div>
+                <sinergia-item-related [entityName]="item.details?.data?.entityJcrName"
+                                       (existRelated)="existRelated($event)"></sinergia-item-related>
+              </div>
+              <p class="eu-empty-note" *ngIf="!showDocumentsTab && !hasAssetContent && !isViewSidenavRelated">Nessun documento o collegamento per questo record.</p>
+            </section>
+
+            <section [hidden]="activeSection !== 'storia'" aria-label="Storia">
+              <div class="eu-card eu-history-card" *ngIf="item.id !== 'create_new'">
+                <div class="eu-section-head">
+                  <div>
+                    <span class="eu-card-kicker">TRACCIABILITÀ</span>
+                    <h2>Storia dell'istanza</h2>
+                    <p>Le attività registrate su questo record.</p>
+                  </div>
+                  <a *ngIf="hasWorkflowInstance()" class="eu-outline-button" href="javascript:void(0)" (click)="showWorkflowChart()">
+                    <mat-icon aria-hidden="true">account_tree</mat-icon> Diagramma del workflow
+                  </a>
+                </div>
+                <div class="eu-history-body">
+                  <sinergia-item-history [item]="item.details" [active]="activeSection === 'storia'"
+                                         (countChange)="historyCount = $event"></sinergia-item-history>
+                </div>
+              </div>
+            </section>
+          </ng-template>
+        </div>
+      </mat-sidenav-content>
+
+    </mat-sidenav-container>
+
+    <div class="d-flex">
+      <!-- Sidenv note -->
+      <div class="col ms-auto border-start h-10 bg-white end-0 overflow-hidden zs-width--64 px-2 pt-2">
+        <button role="button" mat-icon-button class="zs-size--48 eu-rail-button" (click)="sidenavNote.toggle();"
+                [matTooltip]="('sinergia-client.w-note.title' | translate)" matTooltipPosition="below"
+                [attr.aria-label]="('sinergia-client.w-note.title' | translate) + (notesAttachs.length ? ' (' + notesAttachs.length + ')' : '')">
+          <mat-icon class="zs-text-color--carbongray">sticky_note_2</mat-icon>
+          <span class="eu-rail-count" *ngIf="notesAttachs.length > 0" aria-hidden="true">{{notesAttachs.length}}</span>
+        </button>
+      </div>
+      <!-- Sidenv note end -->
+    </div>
+
+    <!-- Spinner -->
+    <div *ngIf="hideSpinner && isLoading">
+      <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+        <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                              color="primary"
+                              mode="indeterminate"
+                              class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+        </mat-progress-spinner>
+      </div>
+    </div>
+
+  </div>
+
+</div>

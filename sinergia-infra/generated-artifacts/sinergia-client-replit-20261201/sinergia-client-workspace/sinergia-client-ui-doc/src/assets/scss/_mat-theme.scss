@@ -1,0 +1,45 @@
+// _theme.scss
+// sinergia-style custom palette
+@use "color-palette" as cp;
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+// Usa il prefisso 'cp.' per le variabili definite in color-palette
+$sinergia-app-primary: mat.define-palette(cp.$sinergia-style-primary-color-palette);
+$sinergia-app-accent:  mat.define-palette(cp.$sinergia-style-accent-color-palette, 500, A100, A400);
+$sinergia-app-warn:    mat.define-palette(cp.$sinergia-style-warn-color-palette);
+
+$sinergia-app-light-theme: mat.define-light-theme((
+  color: (
+    primary:  $sinergia-app-primary,
+    accent:   $sinergia-app-accent,
+    warn:     $sinergia-app-warn,
+  )
+));
+
+@include mat.all-component-themes($sinergia-app-light-theme);
+
+//// for for common and specific components
+//// Emit theme-dependent styles for common features used across multiple components.
+//@include mat.core-theme($asp-$sinergia-app-light-theme-theme);
+//
+//@include mat.input-theme($asp-$sinergia-app-light-theme-theme);
+//@include mat.button-theme($asp-$sinergia-app-light-theme-theme);
+
+/* Imposta la dimensione di default del font */
+html {
+  font-size: 14px;
+}
+
+
+/* Component's style */
+
+// MAT MatDialog
+@import './mat-dialog';
+
+// MAT TabBar
+@import './mat-toolbar';
+
+// MAT Custom
+@import './mat-custom';

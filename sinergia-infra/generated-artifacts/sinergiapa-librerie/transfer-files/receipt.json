@@ -1,0 +1,18 @@
+{
+  "format": "sinergia-public-transfer-v1",
+  "enabled": true,
+  "issuedAt": 1796156657,
+  "expiresAt": 1796243057,
+  "files": {
+    "sinergiapa-librerie.zip": {
+      "bytes": 600677216,
+      "sha256": "cd9ef1966e7f9a259aab160896e5824958ecf499e81e20090bcd91c2c96eecfc",
+      "mtimeNs": "1796156116583515109"
+    },
+    "sinergiapa-librerie.zip.sha256": {
+      "bytes": 90,
+      "sha256": "95bee1fdf5fc64c63603fe6464fc7b521e7a71a5996caeb940a542fe820a5182",
+      "mtimeNs": "1796156657227728587"
+    }
+  }
+}

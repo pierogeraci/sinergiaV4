@@ -1,0 +1,207 @@
+// Login "Documentale": schermata divisa, marchio e testo a sinistra, form a destra.
+$blue: #005aa9;
+$blue-d: #003f77;
+$navy: #002f87;
+$gold: #c99700;
+$bg: #f4f7fa;
+$line: #e5e7eb;
+$tx: #1f2937;
+$tx2: #6b7280;
+
+.doc-login {
+  display: flex;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: $tx;
+
+  &__brand {
+    flex: 0 0 46%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 56px;
+    background: linear-gradient(160deg, #ffffff 0%, $bg 55%, #e8f1fa 100%);
+    border-right: 1px solid $line;
+    position: relative;
+    overflow: hidden;
+
+    // filo oro sul bordo, richiamo dell'accento del mock-up
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: -1px;
+      width: 4px;
+      background: linear-gradient(180deg, $gold, $blue);
+    }
+  }
+
+  &__brand-in {
+    width: 100%;
+    max-width: 460px;
+  }
+
+  &__logo {
+    display: block;
+    width: 280px;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 56px;
+  }
+
+  &__brand-text {
+    h2 {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: $navy;
+      margin: 0 0 12px;
+    }
+
+    .doc-login__lead {
+      font-size: 16px;
+      line-height: 1.5;
+      color: $tx2;
+      margin: 0 0 28px;
+    }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    li {
+      position: relative;
+      padding-left: 22px;
+      font-size: 14px;
+      font-weight: 600;
+      color: $blue-d;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 7px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: $gold;
+      }
+    }
+  }
+
+  &__form {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    overflow-y: auto;
+    padding: 32px 24px;
+  }
+
+  &__form-in {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  &__langs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 20px 0 12px;
+  }
+
+  &__footer {
+    text-align: center;
+    font-size: 12px;
+    color: $tx2;
+    line-height: 1.5;
+  }
+
+  &__version {
+    margin-top: 8px;
+    font-size: 12px;
+    color: $tx2;
+  }
+
+  // Elementi del form (componente login e campi Material figli)
+  ::ng-deep {
+    .doc-login__heading {
+      margin-bottom: 24px;
+
+      h1 {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: $navy;
+        margin: 0 0 6px;
+      }
+
+      p {
+        margin: 0;
+        font-size: 14px;
+        color: $tx2;
+      }
+    }
+
+    .doc-login__form .mat-mdc-unelevated-button.mat-primary {
+      --mdc-filled-button-container-color: #{$blue-d};
+      --mdc-filled-button-label-text-color: #fff;
+      width: 100%;
+      height: 44px;
+      border-radius: 6px;
+      font-weight: 700;
+
+      &:hover {
+        --mdc-filled-button-container-color: #002f5c;
+      }
+    }
+
+    .doc-login__form a.mat-mdc-button {
+      color: $blue;
+      font-weight: 600;
+    }
+  }
+
+  // Tablet/mobile: il marchio diventa una testata
+  @media (max-width: 900px) {
+    flex-direction: column;
+    height: auto !important;
+    min-height: 100vh;
+
+    &__brand {
+      flex: none;
+      padding: 20px 24px;
+      border-right: 0;
+      border-bottom: 1px solid $line;
+
+      &::after {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        width: auto;
+        height: 4px;
+      }
+    }
+
+    &__logo {
+      width: 200px;
+      margin: 0;
+    }
+
+    &__brand-text {
+      display: none;
+    }
+
+    &__form {
+      align-items: flex-start;
+      padding-top: 32px;
+    }
+  }
+}

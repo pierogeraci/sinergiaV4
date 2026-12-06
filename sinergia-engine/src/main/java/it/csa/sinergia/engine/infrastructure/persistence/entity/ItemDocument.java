@@ -44,6 +44,13 @@ public class ItemDocument extends BaseSinergiaDocument {
      * Vuota alla radice, mai {@code null}. Non contiene l'id dell'item stesso.
      */
     private List<ObjectId> sinergiaAncestors = new ArrayList<>();
+    /**
+     * Cartelle aggiuntive in cui è collegata questa istanza non-cartella. Non modifica
+     * il padre principale né la catena degli antenati; il valore viene aggiornato
+     * esclusivamente dalle operazioni server dedicate.
+     */
+    @org.springframework.data.mongodb.core.mapping.Field(write = org.springframework.data.mongodb.core.mapping.Field.Write.ALWAYS)
+    private List<ObjectId> sinergiaLinkedFolderIds = new ArrayList<>();
 
     public List<Map<String, Object>> getWorkflowPropertyList() {
         return (List<Map<String, Object>>) this.data.get(PROPERTY_WORKFLOW);

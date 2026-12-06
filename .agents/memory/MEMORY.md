@@ -30,7 +30,7 @@
 - [Snapshot autorizzativi annidati](action-label-policy-ace-jobs.md) — policy/job scelgono l’accesso, ma campi e label vanno risolti dalle definizioni correnti; se mancanti, negare.
 - [Item action label stale in ItemDocument](item-action-label-stale.md) — le azioni con label sono serializzate nell'ItemDocument; ItemService.search() ora ricalcola sempre i label dalla definizione corrente dell'entità via overrideActionsFromLatestEntity().
 - [Janino rule execution](janino-rule-execution.md) — regole eseguite via loadClass(rule.getName()); alias data.itemId/jcrUUID sempre riallineati all'ObjectId, mai fallback su jcrUUID stale.
-- [Ricerca free-text tabella](general-search-filter-table.md) — generalEntity→zoonGeneralSearch; mapper legacy AND∪OR intoccabile, usare OR_GROUPED per gruppi in AND.
+- [Campo «Cerca»](general-search-filter-table.md) — termini in AND, alternative per termine (campi, id, tag, file) in lookupRestrictions; mapper legacy AND∪OR intoccabile.
 - [Filtri ricerca globale: workflow_ended, TAG, ASSET](search-filter-workflow-tag-asset.md) — toSearchFilter() in zoon-widget-entity-http.service.ts: workflow_ended→taskSummary.status IN/NIN; TAG/ASSET→zoonGeneralSearch.
 - [KIE tenant esplicito](kie-container-tenantid-mismatch.md) — nella nuova installazione niente fallback sul tenant tecnico: configurazioni per il tenant reale, altrimenti negare.
 - [Esiti semantici KIE REST](kie-rest-semantic-status.md) — un container assente può dare HTTP 200/FAILURE; usare il catalogo e verificare deploy e istanza reale.
@@ -187,3 +187,5 @@
 - [Fase del prodotto](product-stage.md) — nessun cliente in produzione, una sola installazione in collaudo: preferire il disegno pulito alla retrocompatibilità.
 - [Archiviazione file](file-storage-analysis.md) — solo GridFS oggi, porta non sostituibile; proposti tre archivi dietro contratto unico; MinIO Community archiviato: parlare di S3 compatibile.
 - [Piano archiviazione file](file-storage-plan.md) — passi F0–F13 da eseguire uno alla volta su indicazione dell’utente; modulo S3 predisposto ma sospeso.
+- [Piano Java 21 / Spring Boot 3](java-upgrade-plan.md) — dati misurati, passo 0 di prova su copia, regole Java da migrare con strumento esterno; un passo alla volta.
+- [Item in più cartelle](multi-folder-links-plan.md) — padre principale + collegamenti sull’item, solo non cartelle; piano M0–M12 da eseguire un passo alla volta.

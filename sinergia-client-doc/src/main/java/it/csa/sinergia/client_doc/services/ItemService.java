@@ -138,8 +138,49 @@ public interface ItemService {
     Object moveHierarchyItem(String itemId, String newParentId, String expectedParentId, String collectionName);
 
     /**
+     * Collega un item non cartella a un'altra cartella: l'item resta nella sua cartella
+     * principale e compare anche in questa. Tipo ammesso, permessi e limite sono verificati dal motore.
+     *
+     * @param itemId   id dell'item
+     * @param folderId id della cartella in cui farlo comparire
+     * @return Object risposta del core
+     */
+    Object linkHierarchyItem(String itemId, String folderId);
+
+    /**
+     * Rimuove il collegamento fra un item e una cartella; la cartella principale non cambia.
+     *
+     * @param itemId   id dell'item
+     * @param folderId id della cartella collegata
+     * @return Object risposta del core
+     */
+    Object unlinkHierarchyItem(String itemId, String folderId);
+
+    /**
+     * Altre cartelle, visibili al profilo, in cui l'item è presente oltre a quella principale.
+     *
+     * @param itemId id dell'item
+     * @return Object elenco di cartelle (id, entityName, title)
+     */
+    Object getHierarchyLinkedFolders(String itemId);
+
+    /**
+     * «Togli dalla cartella»: se la cartella è quella principale l'item va alla radice (i suoi
+     * collegamenti restano), altrimenti si rimuove solo il collegamento. L'item non viene cancellato.
+     *
+     * @param itemId         id dell'item
+     * @param folderId       cartella da cui toglierlo
+     * @param collectionName collection dell'item
+     * @param expected       ciò che l'utente ha confermato ({@code PRIMARY} o {@code LINK}); null = nessun controllo.
+     *                       Se non coincide con la situazione attuale l'operazione è rifiutata (conflitto)
+     * @return Object con {@code removed}: {@code PRIMARY} oppure {@code LINK}
+     */
+    Object removeFromHierarchyFolder(String itemId, String folderId, String collectionName, String expected);
+
+    /**
      * Istanze esistenti che si possono inserire nella cartella: tipi non cartella ammessi e
-     * aggiungibili dal profilo, cercati per titolo o per id esatto, escluse quelle già presenti.
+     * aggiungibili dal profilo, cercati per titolo o per id esatto, escluse quelle già presenti
+     * nella cartella come collocazione principale o come collegamento.
      *
      * @param parentId id della cartella di destinazione
      * @param query    testo del titolo o id dell'istanza

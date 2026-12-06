@@ -12,6 +12,9 @@ import {SinergiaLocaleService} from '../../../services/sinergia-locale.service';
 import {SinergiaUtilitiesService} from '../../sinergia-common/services/sinergia-utilities.service';
 import {IEntity, IResultResponse} from "../../../models";
 import {
+  FolderPlacement,
+  IFolderPathNode,
+  IFolderRemoveResponse,
   IFolderChildrenResponse,
   IFolderContentItem,
   IFolderInsertCandidatesResponse,
@@ -527,6 +530,47 @@ export class SinergiaClientHttpService {
       tap({next: () => this.invalidateFolderChildren(), error: () => this.invalidateFolderChildren()}),
       map(response => response.data as IFolderMutationResponse),
       catchError(err => throwError((): IFolderMutationError => ({status: err?.status ?? 0, body: err?.error ?? null})))
+    );
+  }
+
+  /**
+   * Collega un documento alla cartella senza toglierlo dalla sua cartella principale.
+   * L'errore conserva lo status HTTP.
+   */
+  linkHierarchyItem(itemId: string, folderId: string): Observable<IFolderMutationResponse> {
+    const params = new HttpParams().set('folderId', folderId);
+    return this._http.post<IResultResponse>(this._zcPathSrv.getHierarchyLinks(itemId), null, {params}).pipe(
+      tap({next: () => this.invalidateFolderChildren(), error: () => this.invalidateFolderChildren()}),
+      map(response => response.data as IFolderMutationResponse),
+      catchError(err => throwError((): IFolderMutationError => ({status: err?.status ?? 0, body: err?.error ?? null})))
+    );
+  }
+
+  /**
+   * «Togli dalla cartella». expected è ciò che l'utente ha confermato: PRIMARY = il documento
+   * resta senza cartella principale, LINK = si rimuove solo il collegamento. Se nel frattempo la
+   * situazione è cambiata il server rifiuta con 409. L'errore conserva lo status HTTP.
+   */
+  removeFromHierarchyFolder(itemId: string, collectionName: string, folderId: string,
+                            expected: FolderPlacement): Observable<IFolderRemoveResponse> {
+    const params = new HttpParams().set('folderId', folderId).set('expected', expected);
+    const headers = new HttpHeaders().set('collectionName', collectionName);
+    return this._http.post<IResultResponse>(this._zcPathSrv.getHierarchyRemove(itemId), null, {headers, params}).pipe(
+      tap({next: () => this.invalidateFolderChildren(), error: () => this.invalidateFolderChildren()}),
+      map(response => response.data as IFolderRemoveResponse),
+      catchError(err => throwError((): IFolderMutationError => ({status: err?.status ?? 0, body: err?.error ?? null})))
+    );
+  }
+
+  /** Altre cartelle, visibili al profilo, in cui il documento è presente oltre alla principale. */
+  getHierarchyLinkedFolders(itemId: string): Observable<IFolderPathNode[]> {
+    return this._http.get<IResultResponse>(this._zcPathSrv.getHierarchyLinkedFolders(itemId)).pipe(
+      map(response => {
+        if (!Array.isArray(response?.data)) {
+          throw new Error('Unexpected linked folders response');
+        }
+        return (response.data as IFolderPathNode[]).filter(folder => !!folder?.id);
+      })
     );
   }
 

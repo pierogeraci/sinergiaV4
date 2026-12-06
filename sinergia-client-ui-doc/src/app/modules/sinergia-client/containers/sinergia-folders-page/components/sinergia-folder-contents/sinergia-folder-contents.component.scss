@@ -367,7 +367,7 @@
   }
 
   .fc-actions-col {
-    width: 92px;
+    width: 124px;
   }
 
   .fc-select-col {
@@ -470,5 +470,28 @@
 
   .fc-search {
     width: 100%;
+  }
+}
+
+/* Riga presente nella cartella come collegamento: la cartella principale è un'altra. */
+.fc-linked {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 4px;
+  padding: 2px 4px;
+  border: 1px solid #b8c9da;
+  border-radius: 10px;
+  background: #f2f6fa;
+  color: #23445c;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
   }
 }

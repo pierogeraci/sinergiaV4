@@ -539,6 +539,12 @@ class ItemServiceExistingItemTest {
                 eq("tagInstances"), eq(ItemDocument.class))).thenReturn(tagResults);
         when(mongoDbOutputPort.search(any(SearchCriteria.class), eq(TENANT_ID),
                 eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class))).thenReturn(itemResults);
+        // Il campo «Cerca» guarda anche i file: qui nessuna delle righe ha un file che corrisponde.
+        when(mongoDbOutputPort.search(argThat(c -> c != null && c.getFilters().stream()
+                        .anyMatch(f -> f.getLogicalCondition() == AND_MANDATORY
+                                && "_id".equals(f.getFieldName()))),
+                eq(TENANT_ID), eq(ENTITY_NAME + INSTANCES), eq(ItemDocument.class)))
+                .thenReturn(new SearchResults<>() {{ setItems(List.of()); }});
 
         SinergiaProperty titolo = searchableProperty("titolo");
         SinergiaProperty descrizione = searchableProperty("descrizione");

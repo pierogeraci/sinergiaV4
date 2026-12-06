@@ -99,6 +99,15 @@ public interface ItemService {
      */
     Object moveHierarchyItem(String itemId, String newParentId, String collectionName);
 
+    /** Collega un item non cartella a un'altra cartella, senza cambiare il padre principale. */
+    Object linkHierarchyItem(String itemId, String folderId);
+
+    /** Rimuove il collegamento fra un item e una cartella. */
+    Object unlinkHierarchyItem(String itemId, String folderId);
+
+    /** Altre cartelle, visibili al profilo, in cui l'item è presente oltre a quella principale. */
+    Object getHierarchyLinkedFolders(String itemId);
+
     /**
      * Tipi di entità che l'utente corrente può creare come figli diretti di un item nella
      * gerarchia a cartelle (contenuti byReference ammessi e effettivamente addable).

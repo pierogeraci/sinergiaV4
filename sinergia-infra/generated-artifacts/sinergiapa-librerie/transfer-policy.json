@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "filename": "sinergiapa-librerie.zip",
+  "bytes": 600677216,
+  "sha256": "cd9ef1966e7f9a259aab160896e5824958ecf499e81e20090bcd91c2c96eecfc",
+  "ttlSeconds": 86400,
+  "routePrefix": "/transfer/27345bf80ab030d9e8c2ee1019cb8037",
+  "localArchive": "generated-artifacts/sinergiapa-librerie/pacchetto/sinergiapa-librerie.zip",
+  "sourceUrl": "https://unused.example.invalid/sinergiapa-librerie.zip"
+}

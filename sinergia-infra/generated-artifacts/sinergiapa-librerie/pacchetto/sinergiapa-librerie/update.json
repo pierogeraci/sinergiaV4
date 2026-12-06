@@ -1,0 +1,664 @@
+{
+  "format": "sinergia-client-binary-update-v1",
+  "createdAt": "2026-12-02T19:50:39.740452+00:00",
+  "engineFolderScopeLimit": null,
+  "uiFolderScopeLimitUnchanged": 50,
+  "adminUiIncluded": true,
+  "adminEnvironmentPreserved": true,
+  "files": {
+    "runtime/jars/log-manager.jar": {
+      "sha256": "d13ddecd5f0754e36474b11860d37baad53109b075f7a93587d44579f7c77c87",
+      "bytes": 66823707
+    },
+    "runtime/jars/communicator.jar": {
+      "sha256": "e939e7a787cf5f2b986aa42af960da74c8871fe1d4d4e86077b1c07554ec2d3a",
+      "bytes": 67240587
+    },
+    "runtime/jars/sinergia-user-manager.jar": {
+      "sha256": "e4d203fb5fd177b45e51eb99a0023bccf27c2dea53fe29ac823995ce389d16ab",
+      "bytes": 65647670
+    },
+    "runtime/jars/sinergia-configurator.jar": {
+      "sha256": "c16540f257e4a80906d291b164b4a5800b47c9aa5db10531eabb38de418087fb",
+      "bytes": 65489131
+    },
+    "runtime/jars/sinergia-entity.jar": {
+      "sha256": "565b3556a0b1a2421e9fabcbd76210a874bd444065d2a1670489b57f0db3d0a5",
+      "bytes": 62476561
+    },
+    "runtime/jars/sinergia-engine.jar": {
+      "sha256": "4d78f0559e2c037f7eef151df09bd7ded934f58b0648c1c935a42b175b72a6ac",
+      "bytes": 85690190
+    },
+    "runtime/jars/sinergia-core.jar": {
+      "sha256": "4bf41034771516d6d4a3af2580ae8004a63ec669fc363d4e9bfe90b238dccc32",
+      "bytes": 49952721
+    },
+    "runtime/jars/sinergia-api.jar": {
+      "sha256": "675766dfc49b5e8628e4fca997627761f5c4f4d5329fca56f6ac824858371c50",
+      "bytes": 57576072
+    },
+    "runtime/jars/sinergia-utils.jar": {
+      "sha256": "2634f1117227cfb285ca5b54a2a9c4818b167c7f4ddc41b6f53f804dee8afdd7",
+      "bytes": 38614
+    },
+    "runtime/maven/it/csa/sinergia/utils/sinergia-utils/1.0.0/sinergia-utils-1.0.0.jar": {
+      "sha256": "2634f1117227cfb285ca5b54a2a9c4818b167c7f4ddc41b6f53f804dee8afdd7",
+      "bytes": 38614
+    },
+    "runtime/maven/it/csa/sinergia/utils/sinergia-utils/1.0.0/sinergia-utils-1.0.0.pom": {
+      "sha256": "cda3c4f87ef847ba0c36578851b5f7eef78aeb3dfeddc009e98294fcde231d83",
+      "bytes": 2273
+    },
+    "runtime/ui/admin/128.7c87059c093ed8f2.js": {
+      "sha256": "6a3f426a0e1c29b35e035d5b2c5428daf43786d058619755d0e71705af1be8e5",
+      "bytes": 434738
+    },
+    "runtime/ui/admin/3rdpartylicenses.txt": {
+      "sha256": "6fe3b2372ab40ec8f00e09b757741157f40f82b9aebd8f90616daa39c6314307",
+      "bytes": 37502
+    },
+    "runtime/ui/admin/433.79def6b0ac6fe19e.js": {
+      "sha256": "5562042019486eeeffb05d1eb856ade03f23dc8f3bf0785a2e322140cee7c5fb",
+      "bytes": 33718
+    },
+    "runtime/ui/admin/519.21dcab47a77db301.js": {
+      "sha256": "c6fa6375af50b996c2e7d859d13782dbbabd0251f2dcc2112ac124f2a6e9e4e9",
+      "bytes": 125458
+    },
+    "runtime/ui/admin/654.a262709e542afa5b.js": {
+      "sha256": "7f4c2abc0ecaeb9e33304d4acc7f93423b177086967395b3375cfa7db243e8c1",
+      "bytes": 17284
+    },
+    "runtime/ui/admin/785.26a3d0149affc03a.js": {
+      "sha256": "71c6f3e2f9cdecf34d1b2194e790d9c4e916cc5e0874054eec39fc8b4bc455b9",
+      "bytes": 15124
+    },
+    "runtime/ui/admin/799.2e588e5869254ff0.js": {
+      "sha256": "1bd27ed19e9327b9dcb862b3247199b5f907a5444eb5ee569d157c9b1a005ff3",
+      "bytes": 88340
+    },
+    "runtime/ui/admin/970.3c40df5f3a5082e4.js": {
+      "sha256": "43b0ef9a97e51e8320887b9a13ba277ff760bae41b5773504f9ad8583906553e",
+      "bytes": 40014
+    },
+    "runtime/ui/admin/assets/bpmn-editor/i18n/en.json": {
+      "sha256": "bd3431db9dc762560f0a412c4fb94f0aefbe026daa315bacc7018f4c669a2087",
+      "bytes": 4178
+    },
+    "runtime/ui/admin/assets/bpmn-editor/i18n/it-IT.json": {
+      "sha256": "9c923e9762d86854117e52f77aed14e204d08d67c2a757ae92e53ba6d1c454d3",
+      "bytes": 4433
+    },
+    "runtime/ui/admin/assets/i18n/en.json": {
+      "sha256": "907035976027206d548cd26f1e538c19a3c179ab5506f6069771d225aa4917d6",
+      "bytes": 82010
+    },
+    "runtime/ui/admin/assets/i18n/it-IT.json": {
+      "sha256": "6f8cacebcda760f107e926b2d59037392455c811d02cd0638c8eb746d0790aaf",
+      "bytes": 82888
+    },
+    "runtime/ui/admin/assets/ico/sinergia-icon.ico": {
+      "sha256": "cc56b7cc905e5f31350ccd6a89f019ee37f736c4805672845c30879a88ffb9f9",
+      "bytes": 114379
+    },
+    "runtime/ui/admin/assets/images/LogoSinergia.svg": {
+      "sha256": "f8499bc0965fba8f5656a755e869dbadb84683c0f656fb665ac4e1f1a33ff049",
+      "bytes": 26365
+    },
+    "runtime/ui/admin/assets/images/SinergiaSinergia.svg": {
+      "sha256": "ad3c1a85c408904b38e54bbd2a3c70b2204b81dbf184e78f8abed96831772dde",
+      "bytes": 20895
+    },
+    "runtime/ui/admin/assets/images/avt1.png": {
+      "sha256": "3cb98ff41c8be403263b9dacc2e805f148de2480994a26481ac51ba5a8d5dc6d",
+      "bytes": 11189
+    },
+    "runtime/ui/admin/assets/images/en.jpg": {
+      "sha256": "89733f756ce06754ab429730bf24c3450426c97c3c0607d86e688c421f75d7c0",
+      "bytes": 18328
+    },
+    "runtime/ui/admin/assets/images/img.PNG": {
+      "sha256": "cb1a34bfb9ed653d0b329e77d123a70b28a0f009ef0e7e9843f8b97959aa5d08",
+      "bytes": 3467
+    },
+    "runtime/ui/admin/assets/images/it.jpg": {
+      "sha256": "8e16b39508646d418899ce6dda9135018855d73572974762296d234b99b4dda2",
+      "bytes": 3644
+    },
+    "runtime/ui/admin/assets/images/sinergia-admin.jpg": {
+      "sha256": "1fb892796e7665f8ce760cb372210e581ad99f0b4dd391fdc4abf3f0da9c894b",
+      "bytes": 39122
+    },
+    "runtime/ui/admin/assets/images/sinergia-admin.png": {
+      "sha256": "a1d29cb956a391f7a384435889d321965c855ac9e37be4bd46873c5bff928c8c",
+      "bytes": 18692
+    },
+    "runtime/ui/admin/assets/images/sinergia-wordmark.svg": {
+      "sha256": "b1c532caddc17eaef0efaf5c77ec6dfb04ab780a96e34a1f8e26044acec3b243",
+      "bytes": 213
+    },
+    "runtime/ui/admin/assets/images/typography.png": {
+      "sha256": "f72e9946b5b6a8bb1da8daa197490865746f826b236afbc79fd49d975d9c357e",
+      "bytes": 139608
+    },
+    "runtime/ui/admin/assets/monaco/vs/base/browser/ui/codicons/codicon/codicon.ttf": {
+      "sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9",
+      "bytes": 80340
+    },
+    "runtime/ui/admin/assets/monaco/vs/base/worker/workerMain.js": {
+      "sha256": "dbe4aa4f2874f5768e8d98e94281667c0bc493e02dd9760adca930699ff3279b",
+      "bytes": 376515
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/abap/abap.js": {
+      "sha256": "dc732450731b12d051879da8f2338fa30168af60c8fdbe60bfadfe74068b4d7b",
+      "bytes": 14986
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/apex/apex.js": {
+      "sha256": "96d67c25a6cdf6ade6542e737cead9f6441d2d8bcae85d2989d44477ef276165",
+      "bytes": 4775
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/azcli/azcli.js": {
+      "sha256": "579b894877cdded3c2c6b8ef90a30ece802fbed44d9dab9ae12221a4be485e9a",
+      "bytes": 1673
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/bat/bat.js": {
+      "sha256": "75cbd235b127d3eef0a6b90cd83edc049cb264381971cba3d0fce660f9e5a68f",
+      "bytes": 2666
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/bicep/bicep.js": {
+      "sha256": "94fb7442cec7b669ff87aeb58d0d7c264830f0bd72072647b563d4c49698f48a",
+      "bytes": 3361
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/cameligo/cameligo.js": {
+      "sha256": "b667c861eeb35eca8dd39ebe952a251c66e104267cd16344856a6cd6c1e88c57",
+      "bytes": 3016
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/clojure/clojure.js": {
+      "sha256": "1ac122e851515c788c65589dfabe18fa40b03a90d67b6c835bf27fdd678d8fc5",
+      "bytes": 10472
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/coffee/coffee.js": {
+      "sha256": "4756a8c0d68cc19b2490403f39b22bcf3a518364eace045eaf87ca36fc7a3124",
+      "bytes": 4417
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/cpp/cpp.js": {
+      "sha256": "52124e8e802797f89ca8e4415c6b9d63a55264de54ea1b38b5aa663159c46c1b",
+      "bytes": 6121
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/csharp/csharp.js": {
+      "sha256": "efe2ca37b83f691348ccfa1b310fe4ddd1f42653fe13f4354e4e724e39153e95",
+      "bytes": 5351
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/csp/csp.js": {
+      "sha256": "4b05496f741b764550cddb54651233e618e2aed867e4891fd2575191a10cc4fe",
+      "bytes": 2240
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/css/css.js": {
+      "sha256": "92220aad32d0a817016e500ff7f7d1b072d6c8c36367742c133f83882c1b7ffe",
+      "bytes": 5331
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/cypher/cypher.js": {
+      "sha256": "00135bea5372b4c0e8cf411b18853968e39f041605bf5252a2c8105849d6fb9c",
+      "bytes": 4212
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/dart/dart.js": {
+      "sha256": "9ed4583d2ad0605822f006d25c04525e5869891f884808a43c79c1a96b658473",
+      "bytes": 5073
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/dockerfile/dockerfile.js": {
+      "sha256": "0de466e07b2045975ebdfe8ee61fc6adeba7aa5a36bb7bb0b1532762650fb342",
+      "bytes": 2704
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/ecl/ecl.js": {
+      "sha256": "0d9dd1b6eb7dd32d114d3ed87803afb1216ce9bd917dedc37f32bb139292ddc7",
+      "bytes": 6163
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/elixir/elixir.js": {
+      "sha256": "89f7bd4629f8261e33fed69c2efddcd66d01b8346392ac74c453e2116e809dd9",
+      "bytes": 11084
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/flow9/flow9.js": {
+      "sha256": "9982918be402c06f9c703345648f7bc625d38eb9b15da88124d79418217575ba",
+      "bytes": 2635
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/freemarker2/freemarker2.js": {
+      "sha256": "6a9b441e058915a320129a4ab64c5778cf99ffc2b7f6661b7ca5a07d2a434efa",
+      "bytes": 17149
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/fsharp/fsharp.js": {
+      "sha256": "f53a2d0921e03d232f07f0014cdd07d99558ad98d3478717ccd74e968434248c",
+      "bytes": 3810
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/go/go.js": {
+      "sha256": "b94f30b9854f995a608da2bac17802da8cc83234a34b374b307569df850ec839",
+      "bytes": 3476
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/graphql/graphql.js": {
+      "sha256": "5bab64815245a9e79fe922f0d010d5028395f31c92b3aa4e187113c968b6c58b",
+      "bytes": 3089
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/handlebars/handlebars.js": {
+      "sha256": "55f04266be83009aebd6b25a5fa46452f524c99d17ad17c4b18c24b8e6f89496",
+      "bytes": 7827
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/hcl/hcl.js": {
+      "sha256": "14b490d77d2d02678b17ae34b1796f5fa31a32be2569f834b65b60a429bf97bf",
+      "bytes": 4411
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/html/html.js": {
+      "sha256": "001b44bd88d864aa5cd165d2c326d0ea253f80647a88b92683759eaee4b0702d",
+      "bytes": 6055
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/ini/ini.js": {
+      "sha256": "25e9a52de4fd77a5f87bf22baa94703d2bcee82d119f93cf58921a751f3c203f",
+      "bytes": 1922
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/java/java.js": {
+      "sha256": "f5a6e854d70a317188bdc3000928665d811bc1ad63237312f8954e10037a28b1",
+      "bytes": 4044
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/javascript/javascript.js": {
+      "sha256": "169988c69c81eeccdd58435c502efcb7d6c1a667da072f0bba3a0022f8b85e46",
+      "bytes": 7137
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/julia/julia.js": {
+      "sha256": "03319b1c3b9d780c9ec06575a2c349d5e48f262bd7af42716007efbccdb563ed",
+      "bytes": 8052
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/kotlin/kotlin.js": {
+      "sha256": "d736176b14856a1ebb09bdfd043a898da4b97cc3c5145b0996832f8ef73baa1c",
+      "bytes": 4266
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/less/less.js": {
+      "sha256": "47c17c686d409d11023d1b9e470d7e4c4971d8418fe6ffb6d7844a8f27a6c979",
+      "bytes": 4721
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/lexon/lexon.js": {
+      "sha256": "d97e007cca8271a087222884eb94e9b17b2b02eaca0c933888ee2e2d773afd78",
+      "bytes": 3262
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/liquid/liquid.js": {
+      "sha256": "47765d89a06e1c9d06895c35249534dfcad1b748a039e8ffc0ac66f97d456b8f",
+      "bytes": 5005
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/lua/lua.js": {
+      "sha256": "5d46959daacfc940fc177d59e1dcf75fc18b0aa3d0ccf18594316c297c71da86",
+      "bytes": 2944
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/m3/m3.js": {
+      "sha256": "b8301f00a5efd7104ce3166542ba0b544e477999509d0c646133de9625fd7a3a",
+      "bytes": 3636
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/markdown/markdown.js": {
+      "sha256": "0e3ddec8d09da9e89b0e8f46786f30b781982f759f29c5e6c22b0b4b00acae78",
+      "bytes": 4619
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/mdx/mdx.js": {
+      "sha256": "f7969b7c567c43ced6303da0f5c080c97d65b09932ca2ec56bb406c0074bcf6f",
+      "bytes": 5916
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/mips/mips.js": {
+      "sha256": "52628efb022d4042fd4986eb25573e7c57761a58927ca7692aeed0d63cc8943a",
+      "bytes": 3402
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/msdax/msdax.js": {
+      "sha256": "5f419eb81cb11ebda7a368724a2fba75e5b75489ae5aee64e358077959205659",
+      "bytes": 5737
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/mysql/mysql.js": {
+      "sha256": "5516f47c461e3c2db7bf70bb061c80011bd57e3db48da5a407f62a8681a49d85",
+      "bytes": 12099
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/objective-c/objective-c.js": {
+      "sha256": "ac02b80f4ecaf3650cac477ce9f9fc810d7dfc9083805adeba6b272c85548712",
+      "bytes": 3239
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/pascal/pascal.js": {
+      "sha256": "9bef71e3ff29a179df2f36090501f30719c4d20156b943cbfbbd719898743dd4",
+      "bytes": 3822
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/pascaligo/pascaligo.js": {
+      "sha256": "b46f6456a71622af82592bfec7aaf68e3d71d1d3792f8153f9f2e62b1e3fe1f0",
+      "bytes": 2833
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/perl/perl.js": {
+      "sha256": "ed897b714002e7089e1c10074e3694db1d4d702ebb52cf84de63bd9e093f9add",
+      "bytes": 9078
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/pgsql/pgsql.js": {
+      "sha256": "08d8e6d366aec43961a38fe17142f44339752b05928c68a35c65de90f930ddd5",
+      "bytes": 14289
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/php/php.js": {
+      "sha256": "ce048845100cdc880feb2e6d13474eb9963bb0e76beb6d7a9363d25acd6c44c8",
+      "bytes": 8848
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/pla/pla.js": {
+      "sha256": "20f527dafd1b353840ba7f0b1dde986474b106a18e859eac8ef0b46cb1adf8a2",
+      "bytes": 2504
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/postiats/postiats.js": {
+      "sha256": "da8833778aab6f7d9ea0ab7349d0e1b10739a3c8e1e712c4fe01bd0323f8da9e",
+      "bytes": 8687
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/powerquery/powerquery.js": {
+      "sha256": "3270ec1992045a0fedeef66cbb14245c8183dc5f12cd4dfe71dd21eeeda48da9",
+      "bytes": 17774
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/powershell/powershell.js": {
+      "sha256": "948d8bccfa1045b07b87f1d8f9c9058a507d2a167aad14f3b83c64b6523e588c",
+      "bytes": 4104
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/protobuf/protobuf.js": {
+      "sha256": "1ec0534959a0499a9165892506f98c465cdc9a7c25ad3868a20e9c99e71db335",
+      "bytes": 9877
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/pug/pug.js": {
+      "sha256": "158264e710b017168f70696b910e47585f0b81358d65f5cd934f46b23b71c02a",
+      "bytes": 5649
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/python/python.js": {
+      "sha256": "043c66f7b48025022bd6fc15db72ea18d566534c4e8859774e6f52f23210d720",
+      "bytes": 5239
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/qsharp/qsharp.js": {
+      "sha256": "6d718f23d8606e554dbfe1fccaedfb991d9abb5234ab846f034af3c93d75a287",
+      "bytes": 4016
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/r/r.js": {
+      "sha256": "b717d83cb4dfd7129826e2d9d42e39a5e099b49b434b2bfab85de3e3a459dc65",
+      "bytes": 3948
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/razor/razor.js": {
+      "sha256": "1887bd1f50cd42c344ca2060eb6c3faa60bb2d9f554880c8924c80d6d8084046",
+      "bytes": 9821
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/redis/redis.js": {
+      "sha256": "f7a90a1c8e21b8ab30fff50986acbcc9ac83f2574729dada292f65243841377b",
+      "bytes": 4381
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/redshift/redshift.js": {
+      "sha256": "b566247e8c2d17fabb0b31b072487bc9631420899b829d8d26ea3f9c6b564527",
+      "bytes": 12631
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/restructuredtext/restructuredtext.js": {
+      "sha256": "ff914084b03c669e101d35406a65b5d1f3b1ce2415a1d9c4201fb941546361e5",
+      "bytes": 4740
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/ruby/ruby.js": {
+      "sha256": "69da50c3194c76a3530dc36309ea85a933c75aa9e7058cf29e7516ac80951729",
+      "bytes": 9327
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/rust/rust.js": {
+      "sha256": "37dc707b3ea97d761a3bab49359d32fd7b641f58bad4e2fd8c4c1cd0800cb4d2",
+      "bytes": 4983
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/sb/sb.js": {
+      "sha256": "acfd18f27b1cc052d78cb7a762ba9502e9fd4d9292e7e2b271302a8377a445bb",
+      "bytes": 2648
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/scala/scala.js": {
+      "sha256": "d513b09bbfbc050b372beac78e2584608212046ad068a08f8ab4e0dd1207b621",
+      "bytes": 8143
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/scheme/scheme.js": {
+      "sha256": "8b78b406fbe3040658387262678eeb00e2029c7a767a4212590130ae0686551d",
+      "bytes": 2594
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/scss/scss.js": {
+      "sha256": "6cf67bc2644efec58329cf02036c11215524007fe09ac2460ab46989bc6ae3cf",
+      "bytes": 7232
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/shell/shell.js": {
+      "sha256": "fd62075e804809482b0ffa432f40b927564527fc4150f5251072e8ac455a6886",
+      "bytes": 3898
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/solidity/solidity.js": {
+      "sha256": "5dee98e9f5a38c98589fdbc594f9f5461f7ec9792d76ede6270218e77ebc75e9",
+      "bytes": 19428
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/sophia/sophia.js": {
+      "sha256": "3e3f4067b39cc667b3bac7da769dd811650c7c9dc9e074362ab7e7d1c5b47c5f",
+      "bytes": 3591
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/sparql/sparql.js": {
+      "sha256": "da82319ca8f88c2cca55b324b07390b558669b1b96cd540cf808425c1b9faca5",
+      "bytes": 3379
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/sql/sql.js": {
+      "sha256": "17d3fa62658c8d29a806dbf786b8b5f90f913845daa18b24896710164a1661d8",
+      "bytes": 11118
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/st/st.js": {
+      "sha256": "9607a2e6eef6cc1a195b23885a7138b539f1b08b83033769ec4a130c8d42d649",
+      "bytes": 8222
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/swift/swift.js": {
+      "sha256": "cdc358689959b892a4b0a0d284e405adc22603bf9a8202fd8d4d1e4a0d16ae9a",
+      "bytes": 5997
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/systemverilog/systemverilog.js": {
+      "sha256": "c570635e92cfe48a6795319a366b550126126d23277d6157aa58b260a3e34f84",
+      "bytes": 8444
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/tcl/tcl.js": {
+      "sha256": "44ae6a3a45937c23d03704880a81acb3bcc1f511303b0d8105ff68a68db1e1a7",
+      "bytes": 4392
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/twig/twig.js": {
+      "sha256": "d24fa72811b4a2f80b4f596f78042c03045df005c80ff9716693ce4b1b5ce409",
+      "bytes": 6796
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/typescript/typescript.js": {
+      "sha256": "c4da8cd5fa6ea11fb7e9734f512b848877c1b5bf7f0faea76402ceb4da618887",
+      "bytes": 6460
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/typespec/typespec.js": {
+      "sha256": "4e0eddfae2fc8524a552056f6f7efa2b4d0fe422952664fbe1c5bcc0493c84d1",
+      "bytes": 3627
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/vb/vb.js": {
+      "sha256": "93fbb1402356f40341924c2de339c9def343b949220ef065cca9f97ee896a30d",
+      "bytes": 6610
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/wgsl/wgsl.js": {
+      "sha256": "b5044b6ae1d2c58fa4c3a944c3d52632a88366bc0f22aa4e2e0e8da12e727f8e",
+      "bytes": 8146
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/xml/xml.js": {
+      "sha256": "d5cc3332e96b3300636a1677e535d16e8fa444538dcea17abe7b7ccdba6aab55",
+      "bytes": 3452
+    },
+    "runtime/ui/admin/assets/monaco/vs/basic-languages/yaml/yaml.js": {
+      "sha256": "f4407dcc5601eec349552548557f3656a907b094575e7395402390aa08f8d7f2",
+      "bytes": 5056
+    },
+    "runtime/ui/admin/assets/monaco/vs/editor/editor.main.css": {
+      "sha256": "857bc0beafefbcc83ab5cf3510e929391c0314add43ee1a4cb8ecaf4726abbac",
+      "bytes": 131858
+    },
+    "runtime/ui/admin/assets/monaco/vs/editor/editor.main.js": {
+      "sha256": "90b588bc0b624e24052a576e1bcab2eaffec7bc666895188862eebd9c9745782",
+      "bytes": 3766654
+    },
+    "runtime/ui/admin/assets/monaco/vs/language/css/cssMode.js": {
+      "sha256": "4d30d446fe1afe1e93325c6e2f363e67f4ca402fec5fccbb66b9a6342b191930",
+      "bytes": 33094
+    },
+    "runtime/ui/admin/assets/monaco/vs/language/css/cssWorker.js": {
+      "sha256": "83e129c073104332b16b9bdc69dca3446534abd77aa6a9edc63b7b957f6816f1",
+      "bytes": 778035
+    },
+    "runtime/ui/admin/assets/monaco/vs/language/html/htmlMode.js": {
+      "sha256": "0766d33510c464c14f09607a8fe85c1925c0b827844b72a87742e9b37af310bb",
+      "bytes": 33634
+    },
+    "runtime/ui/admin/assets/monaco/vs/language/html/htmlWorker.js": {
+      "sha256": "2c246b7c0288fe575bc3bc187fe394a3ac27c2e7db7df52f154b5ac39097a67c",
+      "bytes": 449070
+    },
+    "runtime/ui/admin/assets/monaco/vs/language/json/jsonMode.js": {
+      "sha256": "9200ffce4ac390675f6cb4c64ffaf4b4d8e650d3888caf631709cb136615e379",
+      "bytes": 42545
+    },
+    "runtime/ui/admin/assets/monaco/vs/language/json/jsonWorker.js": {
+      "sha256": "4b197c4165e356a04857e9317ec3d536fdbb92b91077bc483590c4f51056e3df",
+      "bytes": 131177
+    },
+    "runtime/ui/admin/assets/monaco/vs/language/typescript/tsMode.js": {
+      "sha256": "fb2707ee84013e2be4c58f5654e3d623ccf73cfc33dbcdd0bf82a780945cfcf1",
+      "bytes": 23919
+    },
+    "runtime/ui/admin/assets/monaco/vs/language/typescript/tsWorker.js": {
+      "sha256": "ffdf8b0d4d41c145afae6919beba110336860759dce0bdadc2a145c06a1a48ed",
+      "bytes": 5749518
+    },
+    "runtime/ui/admin/assets/monaco/vs/loader.js": {
+      "sha256": "28f3584fd04b182dfce15a9a1ce35b25bea22b31464aee500372bed18b7fee1a",
+      "bytes": 30051
+    },
+    "runtime/ui/admin/assets/monaco/vs/nls.messages.de.js": {
+      "sha256": "7d3663431bcb00ff23e79181ad36e1f8ef09e2d2ad636eef05acf357779ebc35",
+      "bytes": 119967
+    },
+    "runtime/ui/admin/assets/monaco/vs/nls.messages.es.js": {
+      "sha256": "dc0747303240ad82f821d167a47e2e6713ba7c5f7a9f10ddd386ccd66e756a2f",
+      "bytes": 120624
+    },
+    "runtime/ui/admin/assets/monaco/vs/nls.messages.fr.js": {
+      "sha256": "ebc0552b03c7e245c4224e7d4c0bc68c225c56b0cbee8066e263447c69e5642d",
+      "bytes": 133124
+    },
+    "runtime/ui/admin/assets/monaco/vs/nls.messages.it.js": {
+      "sha256": "0e6c73b8774c833a990554ead25cbe661b1dc0f5f1da6944ecd267d4104eb2d8",
+      "bytes": 122202
+    },
+    "runtime/ui/admin/assets/monaco/vs/nls.messages.ja.js": {
+      "sha256": "47452b43fe520fb5b032c3bea212641ff9e3798cf85487038ed24c4268b30757",
+      "bytes": 256463
+    },
+    "runtime/ui/admin/assets/monaco/vs/nls.messages.ko.js": {
+      "sha256": "1afadd53fe7aca015667d178fe0e39dbbad83c2cb5507ffed28da2576f640b06",
+      "bytes": 210086
+    },
+    "runtime/ui/admin/assets/monaco/vs/nls.messages.ru.js": {
+      "sha256": "b80e1fedccf097cb5c5b99d6bc6acc2e584b5dffdca80d62ec980fb85400b141",
+      "bytes": 538578
+    },
+    "runtime/ui/admin/assets/monaco/vs/nls.messages.zh-cn.js": {
+      "sha256": "a263c87401fe71aa24da1abd78cbca7e71a48475ba6c1a36aaf8d636f15661d5",
+      "bytes": 157372
+    },
+    "runtime/ui/admin/assets/monaco/vs/nls.messages.zh-tw.js": {
+      "sha256": "a61e221b8f8ec102db26c8d10a12908d7619ac1af649e68243d6144a784c64e6",
+      "bytes": 161126
+    },
+    "runtime/ui/admin/assets/scss/_admin-ui.scss": {
+      "sha256": "e18c1210622b3bea2e5bcdf61bef942e8eb5752962f4c82d63fe3c98ad1e3939",
+      "bytes": 5129
+    },
+    "runtime/ui/admin/assets/scss/_color-palette.scss": {
+      "sha256": "000438a20e22e8e93cf3957441388371e53b94a2a94c42f82f39eba80b9441f4",
+      "bytes": 3328
+    },
+    "runtime/ui/admin/assets/scss/_colors.scss": {
+      "sha256": "93f03bdb14988bb52b586a92183118d11daf6e4469985babe02d956d571f79c2",
+      "bytes": 8233
+    },
+    "runtime/ui/admin/assets/scss/_mat-custom.scss": {
+      "sha256": "d8c9682930b0812d927145e3f77abd439c11db8eb9149539fd42ff5d0d2f4bca",
+      "bytes": 2507
+    },
+    "runtime/ui/admin/assets/scss/_mat-theme.scss": {
+      "sha256": "d21021c2a288df9070830e52710cb0d5eac4f084065fbec67f457d03b65015d2",
+      "bytes": 801
+    },
+    "runtime/ui/admin/assets/scss/_media.scss": {
+      "sha256": "266b33808247a007fbb38b00ab9e02bc67602fec1022fddea34b781cb7f784f4",
+      "bytes": 3180
+    },
+    "runtime/ui/admin/assets/scss/_position.scss": {
+      "sha256": "683901dee02465ca8f406c3a23303f30e900316f5033806e3e0b4ee6200d842d",
+      "bytes": 2876
+    },
+    "runtime/ui/admin/assets/scss/_sinergia-ui.scss": {
+      "sha256": "847d3dda12c732cdc91d00a3cbadcf9fa119aec6c17203239f5280e7653ee39d",
+      "bytes": 9678
+    },
+    "runtime/ui/admin/assets/scss/_sizing.scss": {
+      "sha256": "e364f105e62e5d25e4cd3923a3bdd3c93d7959b246c59e153f293f37da189621",
+      "bytes": 6601
+    },
+    "runtime/ui/admin/assets/scss/_typography.scss": {
+      "sha256": "630ca91e31a57d8409242422c1687006efa7621672d4fe67fe0eb9ba1ac88916",
+      "bytes": 4545
+    },
+    "runtime/ui/admin/assets/scss/_variables.scss": {
+      "sha256": "f634a1516f072381d300807efae534baa0b331b7762c2e7288017b05e35d4160",
+      "bytes": 2609
+    },
+    "runtime/ui/admin/assets/vendor/kie-bpmn/LICENSE": {
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    "runtime/ui/admin/assets/vendor/kie-bpmn/host.html": {
+      "sha256": "156f1c8fa1ac34cb59e27035ce05f98216548446ac6ff46129fd5d1e1d177518",
+      "bytes": 5948
+    },
+    "runtime/ui/admin/assets/vendor/kie-bpmn/index.js": {
+      "sha256": "4d0eebc66d84706c08f6606ea2e5ca489a594556f3bd8caa57a4dfba626f16b5",
+      "bytes": 13720428
+    },
+    "runtime/ui/admin/assets/vendor/kie-bpmn/version.json": {
+      "sha256": "bbd391d6af06543d81b8bdf377dd5e1bd9db453f7b5c71db782f9dfbbe116afd",
+      "bytes": 112
+    },
+    "runtime/ui/admin/common.e86f273841f9650c.js": {
+      "sha256": "29e9e25c2d3916bd4f87d07fa5837402147260f77a99585be2a02bb64007ff7d",
+      "bytes": 14477
+    },
+    "runtime/ui/admin/favicon.ico": {
+      "sha256": "cc56b7cc905e5f31350ccd6a89f019ee37f736c4805672845c30879a88ffb9f9",
+      "bytes": 114379
+    },
+    "runtime/ui/admin/index.html": {
+      "sha256": "1769c0b008d6e77f57d30d28c7ebc2953c2619036ec51b82311aa50f3f963c46",
+      "bytes": 88624
+    },
+    "runtime/ui/admin/main.d945d0986572577e.js": {
+      "sha256": "a4dbcd2536a1ac454cf7c52c601930fbbebbf8bf6a51ad4161ca3eb8e4f2fa49",
+      "bytes": 1282568
+    },
+    "runtime/ui/admin/polyfills.3b679d9a716d20d9.js": {
+      "sha256": "8f03c24512d44be9bf6b09a2d4a61b65be835f274b331d9d1dcb3fd8cde1baa3",
+      "bytes": 34859
+    },
+    "runtime/ui/admin/runtime.55fe9762de2f011c.js": {
+      "sha256": "6fbb9763de09a383b0f3768eb514fd9fc1156ad68608386cd53a90bf21ee36bf",
+      "bytes": 2903
+    },
+    "runtime/ui/admin/scripts.a5b756e664249597.js": {
+      "sha256": "e7dac8db561f0f54239a498a5db2fc5b7f74fff8aa65ffbfe998d6de5dc33df3",
+      "bytes": 79643
+    },
+    "runtime/ui/admin/styles.81966828285e5152.css": {
+      "sha256": "44771fced4e2760384cec14563c25aad7326817b92b6bc0bfb5b6894bd77bdc4",
+      "bytes": 345305
+    }
+  },
+  "referenceFiles": {
+    "compiled-client-reference/sinergia-client.jar": {
+      "sha256": "7298844a28e6c2ef7cd40107fea77a1cf1a5f555be643de5fe24a3173a08ba46",
+      "bytes": 64508563
+    },
+    "compiled-client-reference/sinergia-client-doc.jar": {
+      "sha256": "33dd688ea970f8cb2ad8acd034dbe75c4118ab7b7cd970ecd14b9dfe9536cd38",
+      "bytes": 64534724
+    },
+    "compiled-client-reference/sinergia-client-api.jar": {
+      "sha256": "601ae96627111d8d1f15156be91fe8d48f2388be443ee9629b3256d04bea8e5c",
+      "bytes": 19675340
+    }
+  }
+}

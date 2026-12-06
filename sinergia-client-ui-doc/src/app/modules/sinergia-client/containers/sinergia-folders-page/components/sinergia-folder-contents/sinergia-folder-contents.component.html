@@ -132,7 +132,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let item of pagedItems(group); trackBy: trackNode">
+          <tr *ngFor="let item of pagedItems(group); trackBy: trackNode" [class.fc-row--linked]="isLinked(item)">
             <td class="fc-select-col">
               <mat-checkbox color="primary" [disabled]="bulkActionRunning"
                             [checked]="isSelected(group, item)"
@@ -150,13 +150,20 @@
               </ng-template>
             </td>
             <td class="fc-actions">
+              <span *ngIf="isLinked(item)" class="fc-linked" role="img"
+                    [title]="'sinergia-client.folders.contents.linked-help' | translate"
+                    [attr.aria-label]="'sinergia-client.folders.contents.linked-help' | translate">
+                <mat-icon aria-hidden="true">link</mat-icon>
+                <span class="visually-hidden">{{ 'sinergia-client.folders.contents.linked' | translate }}</span>
+              </span>
               <button type="button" class="fc-iconbtn" [title]="'sinergia-client.folders.contents.open' | translate"
                       [attr.aria-label]="'sinergia-client.folders.contents.open-of' | translate:{title: item.title || ('sinergia-client.folders.untitled' | translate)}"
                       (click)="openItem.emit(item)">
                 <mat-icon>visibility</mat-icon>
               </button>
-              <button *ngIf="canRemove(item)" type="button" class="fc-iconbtn" [title]="'sinergia-client.folders.remove.title' | translate"
-                      [attr.aria-label]="'sinergia-client.folders.contents.remove-of' | translate:{title: item.title || ('sinergia-client.folders.untitled' | translate)}"
+              <button *ngIf="canRemove(item)" type="button" class="fc-iconbtn"
+                      [title]="(isLinked(item) ? 'sinergia-client.folders.remove.title-link' : 'sinergia-client.folders.remove.title') | translate"
+                      [attr.aria-label]="(isLinked(item) ? 'sinergia-client.folders.contents.remove-link-of' : 'sinergia-client.folders.contents.remove-of') | translate:{title: item.title || ('sinergia-client.folders.untitled' | translate)}"
                       (click)="removeItem.emit(item)">
                 <mat-icon>link_off</mat-icon>
               </button>

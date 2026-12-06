@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Task umani con tutte le forme di assegnazione: nessun gruppo, gruppo di business, solo attore,
+     gruppo da espressione, gruppo tecnico già presente; rami paralleli, sottoprocesso e gateway esclusivo.
+     Nessun task contiene il gruppo tecnico tranne _tech: lo aggiunge la pubblicazione. -->
+<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                   xmlns:drools="http://www.jboss.org/drools"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   id="_gruppo-tecnico-defs" targetNamespace="http://www.omg.org/bpmn20">
+  <bpmn2:itemDefinition id="_stringItem" structureRef="String"/>
+  <bpmn2:process id="sinergia.GruppoTecnico" drools:packageName="it.csa.sinergia.prova"
+                 drools:version="1.0" name="GruppoTecnico" isExecutable="true" processType="Public">
+    <bpmn2:property id="esito" itemSubjectRef="_stringItem" name="esito"/>
+    <bpmn2:property id="gruppi" itemSubjectRef="_stringItem" name="gruppi"/>
+
+    <bpmn2:startEvent id="_start"><bpmn2:outgoing>_f1</bpmn2:outgoing></bpmn2:startEvent>
+
+    <bpmn2:userTask id="_none" name="Senza gruppo">
+      <bpmn2:incoming>_f1</bpmn2:incoming><bpmn2:outgoing>_f2</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:parallelGateway id="_split" gatewayDirection="Diverging">
+      <bpmn2:incoming>_f2</bpmn2:incoming><bpmn2:outgoing>_f3</bpmn2:outgoing><bpmn2:outgoing>_f4</bpmn2:outgoing>
+    </bpmn2:parallelGateway>
+
+    <bpmn2:userTask id="_biz" name="Gruppo di business">
+      <bpmn2:incoming>_f3</bpmn2:incoming><bpmn2:outgoing>_f5</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="_biz_GroupIdInputX" name="GroupId" itemSubjectRef="_stringItem"/>
+        <bpmn2:inputSet><bpmn2:dataInputRefs>_biz_GroupIdInputX</bpmn2:dataInputRefs></bpmn2:inputSet>
+        <bpmn2:outputSet/>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation><bpmn2:targetRef>_biz_GroupIdInputX</bpmn2:targetRef><bpmn2:assignment>
+        <bpmn2:from xsi:type="bpmn2:tFormalExpression"><![CDATA[ufficio]]></bpmn2:from>
+        <bpmn2:to xsi:type="bpmn2:tFormalExpression">_biz_GroupIdInputX</bpmn2:to>
+      </bpmn2:assignment></bpmn2:dataInputAssociation>
+    </bpmn2:userTask>
+
+    <bpmn2:subProcess id="_sub" name="Sottoprocesso">
+      <bpmn2:incoming>_f4</bpmn2:incoming><bpmn2:outgoing>_f6</bpmn2:outgoing>
+      <bpmn2:startEvent id="_subStart"><bpmn2:outgoing>_s1</bpmn2:outgoing></bpmn2:startEvent>
+      <bpmn2:userTask id="_actor" name="Solo attore">
+        <bpmn2:incoming>_s1</bpmn2:incoming><bpmn2:outgoing>_s2</bpmn2:outgoing>
+        <bpmn2:potentialOwner><bpmn2:resourceAssignmentExpression>
+          <bpmn2:formalExpression>mario</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression></bpmn2:potentialOwner>
+      </bpmn2:userTask>
+      <bpmn2:userTask id="_dyn" name="Gruppo da espressione">
+        <bpmn2:incoming>_s2</bpmn2:incoming><bpmn2:outgoing>_s3</bpmn2:outgoing>
+        <bpmn2:ioSpecification>
+          <bpmn2:dataInput id="_dyn_GroupIdInputX" name="GroupId" itemSubjectRef="_stringItem"/>
+          <bpmn2:inputSet><bpmn2:dataInputRefs>_dyn_GroupIdInputX</bpmn2:dataInputRefs></bpmn2:inputSet>
+          <bpmn2:outputSet/>
+        </bpmn2:ioSpecification>
+        <bpmn2:dataInputAssociation><bpmn2:targetRef>_dyn_GroupIdInputX</bpmn2:targetRef><bpmn2:assignment>
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression">#{gruppi}</bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression">_dyn_GroupIdInputX</bpmn2:to>
+        </bpmn2:assignment></bpmn2:dataInputAssociation>
+      </bpmn2:userTask>
+      <bpmn2:endEvent id="_subEnd"><bpmn2:incoming>_s3</bpmn2:incoming></bpmn2:endEvent>
+      <bpmn2:sequenceFlow id="_s1" sourceRef="_subStart" targetRef="_actor"/>
+      <bpmn2:sequenceFlow id="_s2" sourceRef="_actor" targetRef="_dyn"/>
+      <bpmn2:sequenceFlow id="_s3" sourceRef="_dyn" targetRef="_subEnd"/>
+    </bpmn2:subProcess>
+
+    <bpmn2:parallelGateway id="_join" gatewayDirection="Converging">
+      <bpmn2:incoming>_f5</bpmn2:incoming><bpmn2:incoming>_f6</bpmn2:incoming><bpmn2:outgoing>_f7</bpmn2:outgoing>
+    </bpmn2:parallelGateway>
+
+    <bpmn2:userTask id="_tech" name="Gruppo tecnico già presente">
+      <bpmn2:incoming>_f7</bpmn2:incoming><bpmn2:outgoing>_f8</bpmn2:outgoing>
+      <bpmn2:ioSpecification>
+        <bpmn2:dataInput id="_tech_GroupIdInputX" name="GroupId" itemSubjectRef="_stringItem"/>
+        <bpmn2:inputSet><bpmn2:dataInputRefs>_tech_GroupIdInputX</bpmn2:dataInputRefs></bpmn2:inputSet>
+        <bpmn2:outputSet/>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation><bpmn2:targetRef>_tech_GroupIdInputX</bpmn2:targetRef><bpmn2:assignment>
+        <bpmn2:from xsi:type="bpmn2:tFormalExpression">kie-server</bpmn2:from>
+        <bpmn2:to xsi:type="bpmn2:tFormalExpression">_tech_GroupIdInputX</bpmn2:to>
+      </bpmn2:assignment></bpmn2:dataInputAssociation>
+    </bpmn2:userTask>
+
+    <bpmn2:exclusiveGateway id="_gw" gatewayDirection="Diverging" default="_fOk">
+      <bpmn2:incoming>_f8</bpmn2:incoming><bpmn2:outgoing>_fOk</bpmn2:outgoing><bpmn2:outgoing>_fNo</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+    <bpmn2:endEvent id="_endOk" name="Approvato"><bpmn2:incoming>_fOk</bpmn2:incoming></bpmn2:endEvent>
+    <bpmn2:endEvent id="_endNo" name="Rifiutato"><bpmn2:incoming>_fNo</bpmn2:incoming></bpmn2:endEvent>
+
+    <bpmn2:sequenceFlow id="_f1" sourceRef="_start" targetRef="_none"/>
+    <bpmn2:sequenceFlow id="_f2" sourceRef="_none" targetRef="_split"/>
+    <bpmn2:sequenceFlow id="_f3" sourceRef="_split" targetRef="_biz"/>
+    <bpmn2:sequenceFlow id="_f4" sourceRef="_split" targetRef="_sub"/>
+    <bpmn2:sequenceFlow id="_f5" sourceRef="_biz" targetRef="_join"/>
+    <bpmn2:sequenceFlow id="_f6" sourceRef="_sub" targetRef="_join"/>
+    <bpmn2:sequenceFlow id="_f7" sourceRef="_join" targetRef="_tech"/>
+    <bpmn2:sequenceFlow id="_f8" sourceRef="_tech" targetRef="_gw"/>
+    <bpmn2:sequenceFlow id="_fOk" sourceRef="_gw" targetRef="_endOk"/>
+    <bpmn2:sequenceFlow id="_fNo" sourceRef="_gw" targetRef="_endNo">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java">return "NO".equals(esito);</bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+  </bpmn2:process>
+</bpmn2:definitions>

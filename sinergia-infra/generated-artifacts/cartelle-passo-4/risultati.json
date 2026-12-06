@@ -1,0 +1,10 @@
+{
+  "default_e_blocco_combinazione_invalida": true,
+  "payload_creazione_false_preservato": true,
+  "modifica_altri_campi_preserva_impostazioni": true,
+  "legacy_e_modifica_configurazione": true,
+  "entita_di_sistema_sola_lettura": true,
+  "cataloghi_reali_permessi_distinti_da_layout": true,
+  "cartelle_selezionabile_in_lettura_non_in_scrittura": true,
+  "richieste_di_scrittura_intercettate": 3
+}

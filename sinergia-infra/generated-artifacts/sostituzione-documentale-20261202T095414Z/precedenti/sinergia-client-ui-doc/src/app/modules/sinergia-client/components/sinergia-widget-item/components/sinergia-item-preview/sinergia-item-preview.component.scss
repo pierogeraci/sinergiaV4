@@ -1,0 +1,80 @@
+// Tab «Anteprima» della pagina del record (grafica Eutalia). ViewEncapsulation.None.
+.eu-workspace {
+  height: 100%;
+  min-height: 560px;
+  display: grid;
+  grid-template-columns: minmax(280px, 34%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+}
+.eu-workspace--single { grid-template-columns: minmax(0, 1fr); }
+.eu-preview-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e1e7ee;
+  border-radius: 6px;
+  background: #edf2f8;
+  overflow: hidden;
+}
+.eu-preview-heading {
+  min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0 12px; border-bottom: 1px solid #e1e7ee; color: #607187; font-size: 12px;
+  > span, button { display: inline-flex; align-items: center; gap: 6px; }
+  > span { font-weight: 700; }
+  button { padding: 4px; border: 0; background: transparent; color: var(--eu-blue); font-size: 12px; font-weight: 600; white-space: nowrap; }
+}
+.eu-paper-scroll { flex: 1 1 auto; min-height: 0; display: flex; padding: 14px; }
+.eu-paper-frame { width: 100%; min-height: 0; flex: 1 1 auto; border: 0; background: #fff; box-shadow: 0 2px 8px #233e5c24; }
+.eu-paper-image { max-width: 100%; max-height: 640px; margin: 0 auto; object-fit: contain; background: #fff; box-shadow: 0 2px 8px #233e5c24; }
+.eu-preview-state {
+  flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  color: #6b7c90; text-align: center; font-size: 12px;
+  .mat-icon { width: 36px; height: 36px; font-size: 36px; color: #9fb0c3; }
+  strong { color: #3e5068; font-size: 13px; }
+}
+.eu-preview-footer {
+  min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0 10px; border-top: 1px solid #e1e7ee; color: #77869a; font-size: 11px;
+  > span { min-width: 0; display: flex; align-items: center; gap: 4px; }
+  > div { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  button { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: #66778a; }
+  .mat-icon { width: 16px; height: 16px; font-size: 16px; line-height: 16px; }
+}
+.eu-detail-area { min-width: 0; min-height: 0; overflow: auto; }
+.eu-card-eyebrow {
+  display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 14px;
+  color: #617189; font-size: 11px; font-weight: 800; letter-spacing: .04em; border-bottom: 1px solid #f0f2f5;
+}
+.eu-asset-switch {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0;
+  button {
+    max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: 4px 10px; border: 1px solid var(--eu-line); border-radius: 14px; background: #fff; color: #56677a; font-size: 12px;
+    &.is-active { border-color: var(--eu-blue); background: var(--eu-blue-l); color: var(--eu-blue-d); font-weight: 700; }
+  }
+}
+.eu-metadata-table { padding: 4px 14px 10px; }
+.eu-metadata-row {
+  min-height: 34px; display: grid; grid-template-columns: minmax(140px, 28%) minmax(0, 1fr); align-items: center; gap: 12px;
+  border-bottom: 1px solid #f0f2f5; font-size: 13px;
+  &:last-child { border-bottom: 0; }
+  > span { color: #8390a0; }
+  > strong { min-width: 0; color: #38475a; font-weight: 600; overflow-wrap: anywhere; }
+}
+.eu-file-actions {
+  margin-top: 12px; padding: 12px 14px;
+  h2 { margin: 0 0 8px; color: #728095; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+  > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  button {
+    min-height: 32px; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px;
+    border: 1px solid var(--eu-line); border-radius: 4px; background: #fff; color: #56677a; font-size: 12px; font-weight: 600;
+    &:hover:not(:disabled) { border-color: #a9bfd4; color: var(--eu-blue); }
+  }
+  .mat-icon { width: 16px; height: 16px; font-size: 16px; line-height: 16px; }
+}
+@media (max-width: 900px) {
+  .eu-workspace { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .eu-preview-panel { height: 520px; }
+  .eu-detail-area { overflow: visible; }
+}

@@ -1,0 +1,10 @@
+<div class="h-100 w-100 d-flex align-items-center my-md-0 mt-sm-1 mb-sm-3">
+
+  <!-- Switch -->
+  <mat-slide-toggle [formControl]="formCtl" [color]="attr.color">
+    <div [ngClass]="{'sinergia__error': !isValid()}">
+      {{config?.entityComponentFormConfig?.labelMultilingual[language]}}
+    </div>
+  </mat-slide-toggle>
+
+</div>

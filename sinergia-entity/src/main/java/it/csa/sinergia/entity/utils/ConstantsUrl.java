@@ -63,6 +63,8 @@ public class ConstantsUrl {
         public final static Framework GET_HIERARCHY_CHILDREN_PAGE = new Framework("/item/hierarchy/childrenPage/{parentId}");
         public final static Framework GET_HIERARCHY_ROOTS_PAGES = new Framework("/item/hierarchy/rootsPages");
         public final static Framework MOVE_HIERARCHY_ITEM = new Framework("/item/hierarchy/move/{itemId}");
+        public final static Framework HIERARCHY_ITEM_LINKS = new Framework("/item/hierarchy/links/{itemId}");
+        public final static Framework GET_HIERARCHY_LINKED_FOLDERS = new Framework("/item/hierarchy/linkedFolders/{itemId}");
         public final static Framework POST_QUERY = new Framework("/item/search/paged");
         public final static Framework GET_ASSET_VERSION = new Framework("/item/asset/versions");
         // I preferiti sono esposti dall'engine su /ws-impl/tag/favorite (TagAndFavoriteController),

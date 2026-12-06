@@ -11,7 +11,7 @@ describe('SinergiaFolderInsertDialogComponent', () => {
   const candidate = (parent: string | null) => ({id: 'd1', entityName: 'nota', title: 'N', currentParentId: parent});
 
   beforeEach(() => {
-    http = jasmine.createSpyObj('http', ['searchHierarchyInsertCandidates', 'getHierarchyBreadcrumb', 'moveHierarchyItem']);
+    http = jasmine.createSpyObj('http', ['searchHierarchyInsertCandidates', 'getHierarchyBreadcrumb', 'moveHierarchyItem', 'linkHierarchyItem']);
     ref = jasmine.createSpyObj('ref', ['close']);
     const translate: any = {instant: (key: string) => key};
     component = new SinergiaFolderInsertDialogComponent(data, ref, http, translate);
@@ -74,7 +74,55 @@ describe('SinergiaFolderInsertDialogComponent', () => {
     component.choose(candidate(null));
     component.confirm();
     expect(http.moveHierarchyItem).toHaveBeenCalledWith('d1', 'nota', 'f1', '');
-    expect(ref.close).toHaveBeenCalledWith({item: candidate(null), previousParentId: null});
+    expect(ref.close).toHaveBeenCalledWith({item: candidate(null), mode: 'move', previousParentId: null});
+    expect(http.linkHierarchyItem).not.toHaveBeenCalled();
+  });
+
+  it('propone «Collega qui» se il documento è già in una cartella, «Sposta qui» se non lo è', () => {
+    http.getHierarchyBreadcrumb.and.returnValue(of([{id: 'p9', title: 'B'}]));
+    component.choose(candidate('p9'));
+    expect(component.mode).toBe('link');
+    component.choose(candidate(null));
+    expect(component.mode).toBe('move');
+  });
+
+  it('«Collega qui» collega senza spostare e non indica una cartella di provenienza', () => {
+    http.getHierarchyBreadcrumb.and.returnValue(of([{id: 'p9', title: 'B'}]));
+    http.linkHierarchyItem.and.returnValue(of({}));
+    component.choose(candidate('p9'));
+    component.confirm();
+    expect(http.linkHierarchyItem).toHaveBeenCalledWith('d1', 'f1');
+    expect(http.moveHierarchyItem).not.toHaveBeenCalled();
+    expect(ref.close).toHaveBeenCalledWith({item: candidate('p9'), mode: 'link', previousParentId: null});
+  });
+
+  it('«Sposta qui» su un documento già in una cartella sposta e indica da dove è stato tolto', () => {
+    http.getHierarchyBreadcrumb.and.returnValue(of([{id: 'p9', title: 'B'}]));
+    http.moveHierarchyItem.and.returnValue(of({}));
+    component.choose(candidate('p9'));
+    component.setMode('move');
+    component.confirm();
+    expect(http.moveHierarchyItem).toHaveBeenCalledWith('d1', 'nota', 'f1', 'p9');
+    expect(ref.close).toHaveBeenCalledWith({item: candidate('p9'), mode: 'move', previousParentId: 'p9'});
+  });
+
+  it('un collegamento rifiutato resta aperto con il messaggio del collegamento', () => {
+    http.linkHierarchyItem.and.returnValue(throwError(() => ({status: 409, body: null})));
+    component.choose(candidate(null));
+    component.setMode('link');
+    component.confirm();
+    expect(component.saveError).toBe('sinergia-client.folders.insert.link-error-409');
+    http.linkHierarchyItem.and.returnValue(throwError(() => ({status: 500, body: null})));
+    component.confirm();
+    expect(component.saveError).toBe('sinergia-client.folders.insert.link-error');
+    expect(ref.close).not.toHaveBeenCalled();
+  });
+
+  it('la scelta non cambia durante il salvataggio', () => {
+    component.choose(candidate(null));
+    component.saving = true;
+    component.setMode('link');
+    expect(component.mode).toBe('move');
   });
 
   it('su 409 resta aperto con il messaggio di conflitto', () => {

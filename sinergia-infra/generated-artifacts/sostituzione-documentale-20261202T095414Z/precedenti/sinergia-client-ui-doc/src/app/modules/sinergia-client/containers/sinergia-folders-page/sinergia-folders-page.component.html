@@ -1,0 +1,194 @@
+<main class="fp-page">
+  <h1 class="visually-hidden">{{ 'sinergia-client.folders.title' | translate }}</h1>
+  <p *ngIf="noFolderEntities" class="fp-empty-catalog" role="status">{{ 'sinergia-client.folders.no-entities' | translate }}</p>
+
+  <div class="fp-layout">
+    <aside class="fp-card fp-tree" [attr.aria-label]="'sinergia-client.folders.tree.aria' | translate">
+      <div class="fp-tree__head">
+        <h2 class="fp-tree__title">{{ 'sinergia-client.folders.title' | translate }}</h2>
+        <div *ngIf="createOptions.length" class="fp-new" (keydown.escape)="closeCreateMenu()">
+          <button type="button" class="fp-new__btn bg-[#005aa9]" (click)="onNewFolder()"
+                  [attr.aria-haspopup]="createOptions.length > 1 ? 'menu' : null"
+                  [attr.aria-expanded]="createOptions.length > 1 ? createMenuOpen : null">
+            <mat-icon aria-hidden="true">create_new_folder</mat-icon>
+            {{ 'sinergia-client.folders.new-folder' | translate }}
+          </button>
+          <ul *ngIf="createMenuOpen" class="fp-new__menu" role="menu" [attr.aria-label]="'sinergia-client.folders.new-folder.type' | translate">
+            <li *ngFor="let option of createOptions" role="none">
+              <button type="button" role="menuitem" (click)="createRootFolder(option)">{{ option.label }}</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="fp-tree__body">
+        <sinergia-folders-tree [selectedId]="selected?.id ?? null"
+                               (folderSelected)="onFolderSelected($event)"></sinergia-folders-tree>
+      </div>
+    </aside>
+
+    <div class="fp-main">
+      <section *ngIf="!selected && restoreFailed" class="fp-card fp-empty" role="status">
+        <mat-icon class="fp-empty__icon" aria-hidden="true">folder_off</mat-icon>
+        <p class="fp-empty__title">{{ 'sinergia-client.folders.restore-failed.title' | translate }}</p>
+        <p class="fp-empty__text">{{ 'sinergia-client.folders.empty.pick-other' | translate }}</p>
+      </section>
+
+      <section *ngIf="!selected && deletedTitle" class="fp-card fp-empty" role="status">
+        <mat-icon class="fp-empty__icon" aria-hidden="true">check_circle</mat-icon>
+        <p class="fp-empty__title">{{ 'sinergia-client.folders.deleted.title' | translate:{title: deletedTitle} }}</p>
+        <p class="fp-empty__text">{{ 'sinergia-client.folders.empty.pick-other' | translate }}</p>
+      </section>
+
+      <section *ngIf="!selected && !restoreFailed && !deletedTitle" class="fp-card fp-empty">
+        <mat-icon class="fp-empty__icon" aria-hidden="true">folder_open</mat-icon>
+        <p class="fp-empty__title">{{ 'sinergia-client.folders.empty.title' | translate }}</p>
+        <p class="fp-empty__text">{{ 'sinergia-client.folders.empty.pick' | translate }}</p>
+      </section>
+
+      <ng-container *ngIf="selected">
+        <!-- Intestazione della cartella -->
+        <section class="fp-card fp-head" aria-labelledby="fp-folder-title">
+          <mat-icon class="fp-head__icon" aria-hidden="true">folder</mat-icon>
+          <div class="fp-head__main">
+            <div class="fp-head__line">
+              <h2 id="fp-folder-title" class="fp-head__title">{{ selected.title }}</h2>
+              <span class="fp-badge">
+                {{ (isRoot() === false ? 'sinergia-client.folders.kind.sub' : 'sinergia-client.folders.kind.root') | translate }} · {{ entityLabel() }}
+              </span>
+            </div>
+            <ul class="fp-head__ctx" [attr.aria-label]="'sinergia-client.folders.info.aria' | translate">
+              <li>
+                <mat-icon aria-hidden="true">tag</mat-icon>
+                <span>{{ 'sinergia-client.folders.info.id' | translate }} <span class="fp-mono">{{ selected.id }}</span></span>
+              </li>
+              <li *ngIf="audit('creationDate') as created">
+                <mat-icon aria-hidden="true">schedule</mat-icon>
+                <span>
+                  {{ 'sinergia-client.folders.info.created-on' | translate }} {{ created | sinergiaDate:'dd/MM/yyyy HH:mm':null:'creationDate' }}
+                  <ng-container *ngIf="audit('creationUser') as user"> {{ 'sinergia-client.folders.info.by' | translate }} {{ user }}</ng-container>
+                </span>
+              </li>
+              <li *ngIf="path && path.length > 1">
+                <mat-icon aria-hidden="true">folder</mat-icon>
+                <span>{{ pathText() }}</span>
+              </li>
+              <li *ngIf="pathLoading" role="status">
+                <mat-spinner [diameter]="12"></mat-spinner>
+                <span>{{ 'sinergia-client.folders.info.path-loading' | translate }}</span>
+              </li>
+              <li *ngIf="pathError" class="fp-head__ctx--error" role="alert">
+                <mat-icon aria-hidden="true">error_outline</mat-icon>
+                <span>{{ 'sinergia-client.folders.info.path-error' | translate }}</span>
+              </li>
+            </ul>
+          </div>
+          <!-- Spazio per le azioni della cartella -->
+          <div class="fp-head__acts" (keydown.escape)="childMenu = null">
+            <span *ngIf="childOptionsLoading" class="fp-acts__state" role="status">
+              <mat-spinner [diameter]="14"></mat-spinner>
+            </span>
+            <span *ngIf="childOptionsError" class="fp-acts__state fp-acts__state--error" role="alert">
+              {{ 'sinergia-client.folders.acts.error' | translate }}
+              <button type="button" class="fp-acts__retry" (click)="retryChildOptions()">{{ 'sinergia-client.folders.retry' | translate }}</button>
+            </span>
+            <div *ngFor="let kind of ['folder', 'document']" class="fp-new">
+              <ng-container *ngIf="optionsOf($any(kind)).length">
+                <button type="button" class="fp-acts__btn bg-[#005aa9]"
+                        [attr.aria-haspopup]="optionsOf($any(kind)).length > 1 ? 'menu' : null"
+                        [attr.aria-expanded]="optionsOf($any(kind)).length > 1 ? childMenu === kind : null"
+                        (click)="onCreateChild($any(kind))">
+                  <mat-icon aria-hidden="true">{{ kind === 'folder' ? 'create_new_folder' : 'note_add' }}</mat-icon>
+                  {{ (kind === 'folder' ? 'sinergia-client.folders.acts.new-sub' : 'sinergia-client.folders.acts.new-doc') | translate }}
+                </button>
+                <ul *ngIf="childMenu === kind" class="fp-new__menu" role="menu"
+                    [attr.aria-label]="(kind === 'folder' ? 'sinergia-client.folders.acts.sub-type' : 'sinergia-client.folders.acts.doc-type') | translate">
+                  <li *ngFor="let option of optionsOf($any(kind))" role="none">
+                    <button type="button" role="menuitem" (click)="createChild(option)">{{ optionLabel(option) }}</button>
+                  </li>
+                </ul>
+              </ng-container>
+            </div>
+            <button *ngIf="optionsOf('document').length" type="button" class="fp-acts__btn fp-acts__btn--secondary"
+                    (click)="openInsert()">
+              <mat-icon aria-hidden="true">link</mat-icon>
+              {{ 'sinergia-client.folders.acts.insert' | translate }}
+            </button>
+            <button *ngIf="item && !itemLoading && !itemError" type="button" class="fp-acts__btn fp-acts__btn--secondary"
+                    (click)="openItem(selected)">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+              {{ 'sinergia-client.folders.acts.edit' | translate }}
+            </button>
+            <button *ngIf="canDeleteFolder()" type="button" class="fp-acts__btn fp-acts__btn--secondary"
+                    (click)="deleteFolder()">
+              <mat-icon aria-hidden="true">delete_outline</mat-icon>
+              {{ 'sinergia-client.folders.acts.delete' | translate }}
+            </button>
+          </div>
+        </section>
+
+        <!-- Schede della cartella -->
+        <section class="fp-card fp-tabs-card">
+          <div class="fp-tabs" role="tablist" [attr.aria-label]="'sinergia-client.folders.tabs.aria' | translate">
+            <button #tabButton *ngFor="let tab of tabs; let i = index" type="button" role="tab"
+                    class="fp-tabs__tab" [class.is-active]="activeTab === tab.id"
+                    [id]="'fp-tab-' + tab.id"
+                    [attr.aria-selected]="activeTab === tab.id"
+                    [attr.aria-controls]="'fp-panel-' + tab.id"
+                    [attr.tabindex]="activeTab === tab.id ? 0 : -1"
+                    (click)="selectTab(tab.id)"
+                    (keydown)="onTabKeydown($event, i)">
+              {{ tab.label | translate }}
+              <span *ngIf="tab.id === 'documents' && directChildrenCount() !== null"
+                    class="fp-tabs__count"
+                    [attr.aria-label]="'sinergia-client.folders.tabs.direct' | translate:{n: directChildrenCount()}">
+                {{ directChildrenCount() }}
+              </span>
+              <span *ngIf="tab.id === 'history' && historyCount !== null"
+                    class="fp-tabs__count"
+                    [attr.aria-label]="'sinergia-client.folders.tabs.activities' | translate:{n: historyCount}">
+                {{ historyCount }}
+              </span>
+            </button>
+          </div>
+
+          <div class="fp-panel" role="tabpanel" tabindex="0"
+               [id]="'fp-panel-' + activeTab"
+               [attr.aria-labelledby]="'fp-tab-' + activeTab">
+            <ng-container [ngSwitch]="activeTab">
+              <sinergia-folder-detail *ngSwitchCase="'detail'"
+                                      [node]="selected"
+                                      [entityLabel]="entityLabel()"
+                                      [path]="path"
+                                      [pathError]="pathError"
+                                      [item]="item"
+                                      [itemLoading]="itemLoading"
+                                      [itemError]="itemError"
+                                      [config]="entityConfig"></sinergia-folder-detail>
+              <sinergia-folder-contents *ngSwitchCase="'documents'"
+                                        [children]="children"
+                                        [loading]="childrenLoading"
+                                        [error]="childrenError"
+                                        [truncated]="childrenTruncated"
+                                        [isRoot]="isRoot()"
+                                        [typeLabels]="typeLabels"
+                                        [typeTables]="typeTables"
+                                        [rows]="contentRows"
+                                        [actionsById]="contentActions"
+                                        [bulkActionRunning]="bulkActionRunning"
+                                        (openFolder)="openSubfolder($event)"
+                                        (openItem)="openItem($event)"
+                                        [removableTypes]="removableTypes()"
+                                        (removeItem)="removeFromFolder($event)"
+                                        (commonAction)="runFolderCommonAction($event)"
+                                        (retry)="reloadChildren()"></sinergia-folder-contents>
+              <sinergia-folder-history *ngSwitchCase="'history'"
+                                       [itemId]="selected.id"
+                                       [active]="activeTab === 'history'"
+                                       (countChange)="historyCount = $event"></sinergia-folder-history>
+            </ng-container>
+          </div>
+        </section>
+      </ng-container>
+    </div>
+  </div>
+</main>

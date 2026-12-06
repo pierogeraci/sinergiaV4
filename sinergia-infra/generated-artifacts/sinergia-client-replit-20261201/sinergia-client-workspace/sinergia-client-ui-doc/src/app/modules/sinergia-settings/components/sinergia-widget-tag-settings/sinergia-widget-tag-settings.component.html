@@ -1,0 +1,100 @@
+<div class="position-relative h-100">
+  <div class="w-100 p-2">
+
+    <!-- Container: dataTable Tag -->
+    <div [hidden]="isLoading" class="row w-100 m-0 py-2">
+      <!-- Header: start-->
+      <div class="sinergia-item-assets--header-container w-100 p-0 m-0">
+        <!-- Search in the table -->
+        <div class="my-auto ms-auto px-3 py-2 w-75 zs-max-width--400">
+          <!-- Filter block         -->
+          <div class="sinergia-container__filter-table d-flex align-items-center float-end zs-bg-white rounded">
+            <!-- Search icon in the input -->
+            <mat-icon class="mx-1">search</mat-icon>
+            <!-- Input for the filter -->
+            <input type="text" class="sinergia-details__filter-input" placeholder="{{'sinergia-settings.tags-settings.filter.placeholder' | translate}}"
+                   [(ngModel)]="filteredValue"
+                   (ngModelChange)="applyFilter($event)">
+            <!-- Close icon in the input -->
+            <mat-icon class="sinergia-cursor--pointer mx-1" [hidden]="doClearFilterIconHidden()" [tabIndex]="0"
+                      (click)="doClearFilterValue()"
+                      (keydown.enter)="doClearFilterValue()">close</mat-icon>
+          </div>
+        </div>
+        <!--  Header: end    -->
+      </div>
+      <!-- Table tag list-->
+      <div class="zs-scrollbar w-100">
+        <div class="sinergia__width-fixed-cell">
+          <table role=table mat-table matSort #tagTable [dataSource]="tagList" class="w-100 sinergia-table">
+            <ng-container *ngFor="let name of displayedColumns"
+                          [matColumnDef]="name"
+                          [sticky]=" tableConfig[name].fixedPosition && tableConfig[name].fixedPosition === 'start'"
+                          [stickyEnd]="tableConfig[name].fixedPosition && tableConfig[name].fixedPosition === 'end'">
+
+              <th mat-header-cell mat-sort-header *matHeaderCellDef
+                  [disabled]="!tableConfig[name].sortable"
+                  [ngSwitch]="tableConfig[name].type"
+                  [ngClass]="tableConfig[name].style">
+
+                <!-- iconAction case -->
+                <div *ngSwitchCase="'iconAction'" class="text-truncate float-end">
+                </div>
+                <!-- Default case -->
+                <div *ngSwitchDefault class="text-truncate" matTooltip="{{tableConfig[name].labelMultilingual[language]}}">
+                  {{tableConfig[name].labelMultilingual[language]}}
+                </div>
+              </th>
+
+              <td mat-cell *matCellDef="let tag" [ngClass]="tableConfig[name].style" [ngSwitch]="tableConfig[name].type">
+
+                <!-- iconAction -->
+                <div *ngSwitchCase="'iconAction'" class="d-flex align-items-center my-1">
+                  <!-- button icon delete -->
+                  <button role="button" mat-icon-button class="zs-size--48"
+                  (click)="deleteTag(tag)">
+                    <mat-icon class="sinergia-cursor--pointer zs-text-color--carbongray">{{tableConfig[name].icon}}</mat-icon>
+                  </button>
+                </div>
+
+                <!-- Default case -->
+                <div *ngSwitchDefault class="text-truncate" matTooltip="{{doViewAsText(tag[name])}}">
+                  {{doViewAsText(tag[name])}} {{'(' + tag.itemCount + ')'}}
+                </div>
+
+              </td>
+            </ng-container>
+            <!-- Altre Colonne -->
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+          </table>
+          <!-- Mat-Table -->
+        </div>
+        <!-- Empty list -->
+        <div class="text-center pt-3" *ngIf="tagList.data.length === 0 && !isLoading">
+          <span >{{'sinergia-client.w-to-do-list.label-no-element' | translate}}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Spinner -->
+  <div *ngIf="isLoading">
+    <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+      <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                            color="primary"
+                            mode="indeterminate"
+                            class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+      </mat-progress-spinner>
+    </div>
+  </div>
+
+</div>
+
+<div class="position-absolute bottom-0 end-0 mb-3 me-3 zs-zindex__1010">
+  <button role="button" mat-mini-fab class="mat-medium-fab mat-elevation-z0 zs-bg-orange" (click)="newTag()">
+    <mat-icon>add</mat-icon>
+  </button>
+</div>

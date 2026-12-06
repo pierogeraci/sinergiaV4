@@ -461,4 +461,31 @@ class SearchCriteriaMapperTest {
         return date.atStartOfDay(java.time.ZoneOffset.UTC)
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
     }
+
+    @Test
+    @DisplayName("Contenuto cartella: padre principale OPPURE collegamento, non aggirabile da un OR del chiamante")
+    void folderMembership_isMandatoryOrGroup() {
+        org.bson.types.ObjectId folder = new org.bson.types.ObjectId();
+        SearchCriteria criteria = new SearchCriteria();
+        criteria.setFilters(List.of(
+                and("endDate", SearchOperationType.EQ, null),
+                or("data.titolo", SearchOperationType.EQ, "x")));
+        criteria.setLookupRestrictions(List.of(
+                it.csa.sinergia.engine.domain.model.search.LookupFilterExpression.group(true, List.of(
+                        it.csa.sinergia.engine.domain.model.search.LookupFilterExpression.leaf(new SearchFilter(
+                                "sinergiaParentId", SearchOperationType.EQ, SearchLogicalCondition.AND_MANDATORY, folder)),
+                        it.csa.sinergia.engine.domain.model.search.LookupFilterExpression.leaf(new SearchFilter(
+                                "sinergiaLinkedFolderIds", SearchOperationType.EQ, SearchLogicalCondition.AND_MANDATORY, folder))))));
+
+        Document doc = mapper.domainObj2OutputObject(criteria).getQueryObject();
+
+        @SuppressWarnings("unchecked")
+        List<Document> and = (List<Document>) doc.get("$and");
+        assertThat(and).hasSize(2);
+        @SuppressWarnings("unchecked")
+        List<Document> membership = (List<Document>) and.get(1).get("$or");
+        assertThat(membership).containsExactly(
+                new Document("sinergiaParentId", folder),
+                new Document("sinergiaLinkedFolderIds", folder));
+    }
 }

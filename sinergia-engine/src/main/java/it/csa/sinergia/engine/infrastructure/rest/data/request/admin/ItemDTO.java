@@ -3,6 +3,7 @@
  */
 package it.csa.sinergia.engine.infrastructure.rest.data.request.admin;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
@@ -44,6 +45,16 @@ public class ItemDTO {
     @JsonSerialize(contentUsing = ToStringSerializer.class)
     @JsonDeserialize(contentUsing = ObjectIdHexDeserializer.class)
     private List<ObjectId> sinergiaAncestors = new ArrayList<>();
+    /**
+     * Collegamenti secondari a cartelle, distinti dal padre principale. Non sono
+     * esposti nel DTO pubblico: una lettura successiva li restituisce solo dopo aver
+     * verificato la visibilità delle cartelle; solo le operazioni server dedicate
+     * possono aggiungere o rimuovere collegamenti.
+     */
+    @JsonIgnore
+    @JsonSerialize(contentUsing = ToStringSerializer.class)
+    @JsonDeserialize(contentUsing = ObjectIdHexDeserializer.class)
+    private List<ObjectId> sinergiaLinkedFolderIds = new ArrayList<>();
 
     public List<Map<String, Object>> getWorkflowPropertyList() {
         LinkedHashMap<String, Object> data = this.getData();

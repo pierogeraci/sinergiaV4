@@ -501,6 +501,21 @@ public interface BusinessExceptionErrorCode {
      */
     String BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE";
 
+    /** Collegamenti a cartelle (M2): la destinazione non esiste o non è una cartella. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_TARGET_NOT_FOLDER_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_TARGET_NOT_FOLDER";
+
+    /** Collegamenti a cartelle (M2): le cartelle non possono essere collegate a più cartelle. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_ITEM_IS_FOLDER_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_ITEM_IS_FOLDER";
+
+    /** Collegamenti a cartelle (M2): la cartella è già il padre principale dell'item. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_ALREADY_PRIMARY_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_ALREADY_PRIMARY";
+
+    /** Collegamenti a cartelle (M2): numero massimo di collegamenti per item superato. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_LIMIT_EXCEEDED_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_LIMIT_EXCEEDED";
+
+    /** Collegamenti a cartelle (M2): l'item non è collegato alla cartella indicata. */
+    String BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_NOT_FOUND_ERROR_CODE = "BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_NOT_FOUND";
+
     /** Processi BPMN: chiave del processo non valida. */
     String BPMN_PROCESS_KEY_INVALID_ERROR_CODE = "BPMN_PROCESS_KEY_INVALID";
     /** Processi BPMN: esiste già una bozza per lo stesso processo. */

@@ -1,0 +1,28 @@
+<!--PREVIEW DOCUMENTO-->
+<div class="asset-preview position-relative">
+  <div class="container-fluid m-0 p-0 overflow-hidden sinergia__height-sidenv-container-lookup-new">
+
+    <mat-toolbar class="zs-bg-white border-bottom">
+      <div class="h-100 sinergia-header__start">
+        <!-- Title & icon -->
+        <div class="h-100 d-flex align-items-center">
+          <button role="button" mat-icon-button
+                  attr.aria-label="{{'sinergia-setting.go-back.tooltip' | translate}}"
+                  class="zs-text-color--carbongray zs-size--48"
+                  (click)="doPreviousPage()"
+                  attr.aria-label="{{'sinergia-setting.go-back.tooltip' | translate}}">
+            <mat-icon matTooltip="{{'sinergia-setting.go-back.tooltip' | translate}}">arrow_back</mat-icon>
+          </button>
+          <span class="zs-font-size--16 zs-font-weight--700 zs-text-color--dark mb-1 zs-letter-spacing--025 zs-line-height--1_5    m-0 ms-3">Lookup Create New</span>
+        </div>
+        <!-- Title & icon -->
+      </div>
+    </mat-toolbar>
+
+    <!-- container: start -->
+    <div class="h-100 w-100">
+      <sinergia-widget-item></sinergia-widget-item>
+    </div>
+    <!-- container: end -->
+  </div>
+</div>

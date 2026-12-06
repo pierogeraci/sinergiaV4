@@ -1,0 +1,1 @@
+-- No Client DDL. Run the PostgreSQL first-install entrypoint; user_login is owned by sinergia_user_manager.

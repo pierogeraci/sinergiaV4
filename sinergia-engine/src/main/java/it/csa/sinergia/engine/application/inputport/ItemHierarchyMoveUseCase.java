@@ -62,6 +62,26 @@ public interface ItemHierarchyMoveUseCase {
      */
     int deleteItemHierarchy(String itemId, boolean cascade, String tenantId, Map<String, Object> currentUserInfo);
 
+    /**
+     * Collega un item non cartella a una cartella aggiuntiva (il padre principale non cambia).
+     * Tutti i controlli avvengono prima della scrittura, che è un solo {@code $addToSet}.
+     * Idempotente. Il collegamento non concede accesso.
+     *
+     * @return l'item aggiornato
+     */
+    Item linkItemToFolder(String itemId, String folderId, String tenantId, Map<String, Object> currentUserInfo);
+
+    /** Rimuove il collegamento di un item a una cartella aggiuntiva. Idempotente. */
+    Item unlinkItemFromFolder(String itemId, String folderId, String tenantId, Map<String, Object> currentUserInfo);
+
+    /**
+     * Toglie da tutti gli item i collegamenti verso le cartelle indicate, già cancellate.
+     * Senza filtro di accesso; id che non sono cartelle non hanno effetto.
+     *
+     * @return numero di item da cui è stato tolto almeno un collegamento
+     */
+    long removeLinksToDeletedFolders(java.util.Collection<org.bson.types.ObjectId> folderIds, String tenantId);
+
     /** Riferimento a un item di un sottoalbero: id, collection di appartenenza e profondità (lunghezza della catena antenati). */
     record DescendantRef(org.bson.types.ObjectId id, String collectionName, int depth) {
     }

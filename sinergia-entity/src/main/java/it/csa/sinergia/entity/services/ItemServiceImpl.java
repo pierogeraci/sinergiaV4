@@ -136,6 +136,25 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    public Object linkHierarchyItem(String itemId, String folderId) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("folderId", folderId);
+        return restTemplate.postForObject(ConstantsUrl.Framework.HIERARCHY_ITEM_LINKS.replace("{itemId}", itemId), null, new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object unlinkHierarchyItem(String itemId, String folderId) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("folderId", folderId);
+        return restTemplate.deleteForObject(ConstantsUrl.Framework.HIERARCHY_ITEM_LINKS.replace("{itemId}", itemId), new HttpHeaders(), null, queryParams, Object.class);
+    }
+
+    @Override
+    public Object getHierarchyLinkedFolders(String itemId) {
+        return restTemplate.getForObject(ConstantsUrl.Framework.GET_HIERARCHY_LINKED_FOLDERS.replace("{itemId}", itemId), new HttpHeaders(), null, Collections.emptyMap(), Object.class);
+    }
+
+    @Override
     public Object moveHierarchyItem(String itemId, String newParentId, String collectionName) {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("collectionName", collectionName);

@@ -144,6 +144,8 @@ public class ConstantsUrl {
         public final static Entity GET_HIERARCHY_CHILDREN_PAGE = new Entity("jcr/entities/items/hierarchy/childrenPage/{parentId}");
         public final static Entity GET_HIERARCHY_ROOTS_PAGES = new Entity("jcr/entities/items/hierarchy/rootsPages");
         public final static Entity MOVE_HIERARCHY_ITEM = new Entity("jcr/entities/items/hierarchy/move/{itemId}");
+        public final static Entity HIERARCHY_ITEM_LINKS = new Entity("jcr/entities/items/hierarchy/links/{itemId}");
+        public final static Entity GET_HIERARCHY_LINKED_FOLDERS = new Entity("jcr/entities/items/hierarchy/linkedFolders/{itemId}");
         public final static Entity ITEM_ADD_FAVORITE = new Entity("jcr/entities/items/favorite/");
         public final static Entity ITEM_REMOVE_FAVORITE = new Entity("jcr/entities/items/favorite/");
         public final static Entity EXECUTE_RULE = new Entity("jcr/entities/workflow/actions/run/rules/");

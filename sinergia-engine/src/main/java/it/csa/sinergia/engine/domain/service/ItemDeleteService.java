@@ -4,6 +4,7 @@ import it.csa.sinergia.engine.application.inputport.ItemDeleteUseCase;
 import it.csa.sinergia.engine.application.inputport.SinergiaSDKUseCase;
 import it.csa.sinergia.engine.application.outputport.MongoDbFileManagementOutputPort;
 import it.csa.sinergia.engine.application.outputport.MongoDbOutputPort;
+import it.csa.sinergia.engine.domain.exception.HierarchyLinkCleanupException;
 import it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException;
 import it.csa.sinergia.engine.domain.exception.TechnicalException;
 import it.csa.sinergia.engine.domain.model.Item;
@@ -57,7 +58,15 @@ public class ItemDeleteService implements ItemDeleteUseCase {
                         "ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE));
 
         // Esegue i controlli di ammissibilità e la cancellazione dell'item.
-        boolean deleted = sinergiaSDKUseCase.deleteItem(item, currentUserInfo);
+        boolean deleted;
+        try {
+            deleted = sinergiaSDKUseCase.deleteItem(item, currentUserInfo);
+        } catch (HierarchyLinkCleanupException e) {
+            // La cartella è già cancellata: le sue risorse vanno comunque pulite, poi si
+            // segnala la pulizia incompleta dei collegamenti.
+            cleanupLinkedResources(snapshot, itemId, tenantId);
+            throw e;
+        }
         if (!deleted) {
             log.warn("Built-in delete: item {} was not deleted, linked resources are left untouched", itemId);
             return false;

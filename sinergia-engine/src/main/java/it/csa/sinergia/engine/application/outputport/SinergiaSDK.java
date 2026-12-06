@@ -148,6 +148,31 @@ public interface SinergiaSDK {
      */
     Item updateItem(String itemId, String collectionName, Map<String, Object> fields, Map<String, Object> parameters);
 
+    // ---------- Gerarchia a cartelle: collegamenti a più cartelle ----------
+
+    /**
+     * Collega un item (non cartella) a un'altra cartella, senza cambiare il padre principale.
+     * Applica gli stessi controlli dell'operazione del Client, con il profilo indicato in
+     * {@code parameters} (tenantId e currentUserInfo obbligatori): cartella esistente e di tipo
+     * cartella, tipo ammesso, permesso di aggiungere contenuto, accesso all'item, limite di
+     * collegamenti. Idempotente. Non disponibile nelle regole con uso API.
+     */
+    Item linkItemToFolder(String itemId, String folderId, Map<String, Object> parameters);
+
+    /**
+     * Rimuove il collegamento fra l'item e la cartella, con i controlli di accesso del profilo
+     * indicato in {@code parameters}. Idempotente. Non disponibile nelle regole con uso API.
+     */
+    Item unlinkItemFromFolder(String itemId, String folderId, Map<String, Object> parameters);
+
+    /**
+     * Altre cartelle in cui l'item è presente oltre a quella principale: solo le cartelle
+     * visibili al profilo indicato in {@code parameters}. Ogni riga contiene {@code id},
+     * {@code entityName}, {@code title} e {@code sinergiaFolder}. Non disponibile nelle regole
+     * con uso API.
+     */
+    List<Map<String, Object>> getLinkedFolders(String itemId, Map<String, Object> parameters);
+
     // ---------- Regole con uso API (sinergia-api) ----------
     //
     // Disponibili solo quando la regola è eseguita da sinergia-api con una chiave di integrazione:

@@ -1,5 +1,5 @@
 import {SinergiaBreadcrumbService} from '../../services/sinergia-breadcrumb.service';
-import {Component, ComponentRef, ElementRef, OnDestroy, OnInit, TemplateRef, ViewChild, ViewEncapsulation} from '@angular/core';
+import {Component, ComponentRef, ElementRef, inject, OnDestroy, OnInit, TemplateRef, ViewChild, ViewEncapsulation} from '@angular/core';
 import {UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 import {Location} from '@angular/common';
 import {animate, state, style, transition, trigger} from '@angular/animations';
@@ -43,7 +43,9 @@ import {
 import {IMPORTED_ACTIONS_TYPE, IMPORTED_ACTIONS_TYPE_POST_ACTION, IMPORTED_ACTIONS_TYPE_PRE_ACTION, ITEM_HEADER_FIELDS, NAME_ENTITY_SEARCH_RESULT, NAME_PERMISSION_ATTACHMENT_SYSTEM, NAME_PERMISSION_NOTES_SYSTEM, NAME_PERMISSION_TAG_SYSTEM, Z_INFO_WORKFLOW_CHART_DIALOG_CONFIG,
   Z_ITEM_ASSIGN_COLLABORATOR_DIALOG_CONFIG, Z_ITEM_TAGS_DIALOG_CONFIG} from '../../config/config';
 import {ERROR_MESSAGE_DISCREPANCY_DATA, FAIL_ERROR_EXECUTE_ACTIONS, FAIL_ERROR_PERMISSION_ITEM} from '../../../sinergia-common/config/config';
-import {ITEM_DETAILS, LOOKUP_CREATE_NEW_PATH, Z_BUTTON_BACK_ITEM} from '../../../../config/config';
+import {SinergiaService} from '../../../../services/sinergia.service';
+import {IFolderPathNode} from '../../containers/sinergia-folders-page/sinergia-folders.models';
+import {FOLDERS_PATH, ITEM_DETAILS, LOOKUP_CREATE_NEW_PATH, Z_BUTTON_BACK_ITEM} from '../../../../config/config';
 
 /** Sezioni (tab) della pagina del record. */
 export type RecordSection = 'anteprima' | 'dettaglio' | 'documenti' | 'storia';
@@ -346,6 +348,7 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.breadcrumbFoldersSub?.unsubscribe();
+    this.linkedFoldersSub?.unsubscribe();
     Promise.resolve().then(() => {
       if (this._zBreadcrumbSrv.controls$.value === this.resultControlsTpl) {
         this._zBreadcrumbSrv.controls$.next(null);
@@ -837,6 +840,50 @@ export class SinergiaWidgetItemComponent implements OnInit, OnDestroy {
   private updateBreadcrumbLabel(): void {
     this._zBreadcrumbSrv.setLeafLabel(this.openFieldValue || null);
     this.updateBreadcrumbFolders();
+    this.updateLinkedFolders();
+  }
+
+  /** «Presente anche in»: altre cartelle, visibili al profilo, in cui il documento è collegato. */
+  linkedFolders: IFolderPathNode[] = [];
+  private _sinergiaSrv = inject(SinergiaService);
+  private linkedFoldersKey = '';
+  private linkedFoldersSub: Subscription | undefined;
+
+  /** Legge le cartelle collegate una volta per documento aperto; in caso di errore la sezione non compare. */
+  private updateLinkedFolders(): void {
+    const itemId = typeof this.item?.id === 'string' && /^[0-9a-fA-F]{24}$/.test(this.item.id) ? this.item.id : '';
+    if (itemId === this.linkedFoldersKey) {
+      return;
+    }
+    this.linkedFoldersKey = itemId;
+    this.linkedFoldersSub?.unsubscribe();
+    this.linkedFolders = [];
+    if (!itemId) {
+      return;
+    }
+    this.linkedFoldersSub = this._zClientHttpSrv.getHierarchyLinkedFolders(itemId).subscribe({
+      next: folders => {
+        this.linkedFolders = folders;
+      },
+      error: () => this.linkedFolders = []
+    });
+  }
+
+  /** Apre la cartella collegata nella pagina Cartelle. */
+  openLinkedFolder(folder: IFolderPathNode, event: Event): void {
+    event.preventDefault();
+    this._zStoreSrv.bufferCurrentState();
+    this._zStoreSrv.setCurrentStateProperty('foldersPage', {
+      folderId: folder.id,
+      entityName: folder.entityName,
+      title: folder.title,
+      tab: 'documents'
+    });
+    this._sinergiaSrv.executeNavigate(FOLDERS_PATH);
+  }
+
+  trackLinkedFolder(_: number, folder: IFolderPathNode): string {
+    return folder.id;
   }
 
   /** Padre del documento nella gerarchia a cartelle, se collegato. */

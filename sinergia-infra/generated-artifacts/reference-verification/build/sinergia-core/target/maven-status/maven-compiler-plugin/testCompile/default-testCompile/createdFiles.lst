@@ -1,0 +1,6 @@
+it/csa/sinergia/core/model/dto/UserProfileNotificationDTOContractTest.class
+it/csa/sinergia/core/controller/FavoriteCoreHopTest.class
+it/csa/sinergia/core/utils/HierarchyIdentityHeadersTest.class
+it/csa/sinergia/core/utils/InternalApiKeyValidatorTest.class
+it/csa/sinergia/foundation/FoundationNamespaceTest.class
+it/csa/sinergia/core/services/UserServiceNotificationTest.class

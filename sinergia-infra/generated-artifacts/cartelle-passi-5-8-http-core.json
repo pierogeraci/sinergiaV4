@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "checks": {
+    "core:authenticated_missing_item": {
+      "status": 404,
+      "no_node_details": true,
+      "expected_engine_result": true
+    },
+    "core:foreign_tenant": {
+      "status": 401,
+      "no_node_details": true,
+      "expected_engine_result": true
+    }
+  }
+}

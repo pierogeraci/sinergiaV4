@@ -1,0 +1,25 @@
+// Pagina Configurazioni: stile del design system Eutalia (mockup Documentale)
+:host { display: block; min-height: 100vh; background: #f3f6fa; }
+.eu-set-head.mat-toolbar {
+  height: 56px; padding: 0 16px; background: #fff; border-bottom: 1px solid var(--eu-line);
+}
+.eu-set-title { color: #263a50; font: 700 16px/1.3 "Manrope", "DM Sans", sans-serif; }
+.eu-set-avatar.mat-mdc-mini-fab {
+  width: 32px; height: 32px; background: var(--eu-blue) !important; color: #fff !important;
+  h1 { font-size: 12px; font-weight: 700; line-height: 1; }
+}
+.eu-set-head .mat-mdc-mini-fab.zs-bg-darkblue {
+  background-color: #005aa9 !important;
+}
+.eu-set-page { max-width: 1120px; margin: 0 auto; padding: 0 16px 72px; }
+.eu-set-tabs {
+  display: flex; gap: 6px; min-height: 44px; margin-bottom: 14px; border-bottom: 1px solid var(--eu-line); overflow-x: auto;
+  > button {
+    position: relative; padding: 0 12px; border: 0; background: transparent; cursor: pointer;
+    color: #65758a; font: 600 13px/1 Roboto, sans-serif; white-space: nowrap;
+    &:hover { color: var(--eu-blue); }
+    &.is-active { color: var(--eu-blue); }
+    &.is-active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; content: ""; background: var(--eu-blue); }
+  }
+}
+.eu-set-card { border: 1px solid var(--eu-line); border-radius: 6px; background: #fff; min-height: 160px; }

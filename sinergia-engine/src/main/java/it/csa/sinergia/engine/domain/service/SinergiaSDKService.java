@@ -347,7 +347,11 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         }
         assertHierarchyContainerEmpty(id, tenantId);
         assertHierarchyDeleteRemovable(document.get(), tenantId, currentUserInfo);
-        return mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
+        boolean deleted = mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
+        if (deleted) {
+            removeLinksToDeletedFolders(List.of(document.get()), tenantId);
+        }
+        return deleted;
     }
 
     @Override
@@ -361,24 +365,52 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
         }
         assertHierarchyContainerEmpty(id, tenantId);
         assertHierarchyDeleteRemovable(document.get(), tenantId, currentUserInfo);
-        return mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
+        boolean deleted = mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
+        if (deleted) {
+            removeLinksToDeletedFolders(List.of(document.get()), tenantId);
+        }
+        return deleted;
     }
 
     @Override
     public void deleteItemByIdS(List<ObjectId> ids, String collectionName, String tenantId, Map<String, Object> currentUserInfo) {
+        List<ItemDocument> deletedDocuments = new ArrayList<>();
+        try {
+            deleteItemByIdS(ids, collectionName, tenantId, currentUserInfo, deletedDocuments);
+        } finally {
+            // Anche se una cancellazione successiva viene respinta, le cartelle già cancellate
+            // non devono restare fra i collegamenti.
+            removeLinksToDeletedFolders(deletedDocuments, tenantId);
+        }
+    }
+
+    private void deleteItemByIdS(List<ObjectId> ids, String collectionName, String tenantId,
+                                 Map<String, Object> currentUserInfo, List<ItemDocument> deletedDocuments) {
         for (ObjectId id : ids) {
             Optional<ItemDocument> document = mongoDbOutputPort.findById(id, tenantId, collectionName, ItemDocument.class);
             if (document.isEmpty()) log.error("ItemDocument not found with id: " + id);
             else {
                 assertHierarchyContainerEmpty(id, tenantId);
                 assertHierarchyDeleteRemovable(document.get(), tenantId, currentUserInfo);
-                mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER));
+                if (mongoDbOutputPort.logicalDelete(id, tenantId, collectionName, (String) currentUserInfo.get(CURRENT_USER))) {
+                    deletedDocuments.add(document.get());
+                }
             }
         }
     }
 
     @Override
     public void deleteItems(List<Item> items, String tenantId, Map<String, Object> currentUserInfo) {
+        List<ItemDocument> deletedDocuments = new ArrayList<>();
+        try {
+            deleteItems(items, tenantId, currentUserInfo, deletedDocuments);
+        } finally {
+            removeLinksToDeletedFolders(deletedDocuments, tenantId);
+        }
+    }
+
+    private void deleteItems(List<Item> items, String tenantId, Map<String, Object> currentUserInfo,
+                             List<ItemDocument> deletedDocuments) {
         for (Item item : items) {
             Optional<ItemDocument> document = mongoDbOutputPort.findById(item.getId(), tenantId, item.getCollectionName(), ItemDocument.class);
             if (document.isEmpty())
@@ -386,9 +418,38 @@ public class SinergiaSDKService implements SinergiaSDKUseCase {
             else {
                 assertHierarchyContainerEmpty(item.getId(), tenantId);
                 assertHierarchyDeleteRemovable(document.get(), tenantId, currentUserInfo);
-                mongoDbOutputPort.logicalDelete(item.getId(), tenantId, item.getCollectionName(), (String) currentUserInfo.get(CURRENT_USER));
+                if (mongoDbOutputPort.logicalDelete(item.getId(), tenantId, item.getCollectionName(), (String) currentUserInfo.get(CURRENT_USER))) {
+                    deletedDocuments.add(document.get());
+                }
             }
         }
+    }
+
+    /**
+     * Dopo la cancellazione: se fra gli item cancellati ci sono cartelle, il loro id viene tolto
+     * dai collegamenti di tutti gli item. Si salta solo quando l'entità è nota e non è una
+     * cartella; entità non risolvibile = si pulisce comunque (un aggiornamento senza
+     * corrispondenze non costa nulla, un collegamento residuo sì).
+     */
+    private void removeLinksToDeletedFolders(List<ItemDocument> deletedDocuments, String tenantId) {
+        List<ObjectId> folderIds = new ArrayList<>();
+        Map<String, Boolean> notFolderByEntity = new HashMap<>();
+        for (ItemDocument deleted : deletedDocuments) {
+            Object rawName = deleted.getData() != null ? deleted.getData().get(PROPERTY_ENTITY_NAME) : null;
+            String entityName = rawName != null ? String.valueOf(rawName) : null;
+            boolean notFolder = entityName != null && notFolderByEntity.computeIfAbsent(entityName, name -> {
+                try {
+                    SinergiaEntity entity = sinergiaEntityUseCase.findByNameLastVersion(name, tenantId);
+                    return entity != null && !entity.isSinergiaFolder();
+                } catch (RuntimeException e) {
+                    return false;
+                }
+            });
+            if (!notFolder && deleted.getId() != null) {
+                folderIds.add(deleted.getId());
+            }
+        }
+        HierarchyLinkCleanup.removeLinksTo(folderIds, tenantId, sinergiaEntityUseCase, mongoDbOutputPort);
     }
 
     /**

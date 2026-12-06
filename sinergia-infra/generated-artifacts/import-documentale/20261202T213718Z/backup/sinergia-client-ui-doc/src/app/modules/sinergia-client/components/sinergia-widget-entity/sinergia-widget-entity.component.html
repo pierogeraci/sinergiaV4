@@ -1,0 +1,510 @@
+<div class="h-100 position-relative entity-table-shell" [class.sinergia-unified-list]="unifiedListStyle">
+  <!-- class="sinergia-mat-card" -->
+  <!-- header: start -->
+  <div class="row mx-0 zs-bg-seashell d-flex px-3 border-bottom"
+       [ngClass]="{'sinergia-widget-entity__border-left' : !uncleanMode || !!searchResult }"
+       [ngStyle]="{'border-left-color': (!!entityConfig?.color) ? entityConfig.color : '#eeeeee'}">
+    <!-- Line 1: start-->
+    <div *ngIf="!reducedHeader" class="d-flex justify-content-between flex-wrap flex-md-nowrap flex-sm-wrap px-0">
+
+      <div class="d-inline-flex pt-2 zs-ml--less4 w-50">
+        <mat-card class="sinergia-mat-card__entity-header w-100">
+
+          <mat-card-header class="d-flex align-items-start m-0 zs-width-max--320 p-0">
+
+            <div mat-card-avatar>
+              <mat-icon mat-card-avatar class="zs-text-color--carbongray zs-font-size--32">
+                {{entityConfig?.icon}}
+              </mat-icon>
+            </div>
+              <mat-card-title
+                class="text-truncate text-start zs-text-color--dark zs-font-size--16 zs-font-weight--700 mb-2 me-2"
+                [ngClass]="{'zs-text-color--carbongray' : searchResult}">
+                  {{entityConfig?.titleMultilingual?.[language] || ''}}
+              </mat-card-title>
+              <mat-card-subtitle
+                class="text-truncate text-start zs-text-color--carbongray zs-font-size--14 zs-font-weight--400 text-truncate mb-0">
+                  {{entityConfig?.subtitleMultilingual?.[language] || ''}}
+              </mat-card-subtitle>
+          </mat-card-header>
+        </mat-card>
+      </div>
+
+      <div class="float-end d-flex justify-content-end align-items-center pt-0">
+        <div *ngIf="commonActionSelection && !showCommonActionsInToolbar">
+          <!-- select common action-->
+          <button role="button" type="button" mat-stroked-button color="primary" class="zs-width--200" [tabindex]="-1">
+            <mat-select #actionSelect placeholder="{{'sinergia-widget-entity.common-action.placeholder' | translate}}"
+                        (selectionChange)="doExecuteSelectedCommonAction($event)">
+              <mat-option class="px-3 py-2 zs-font-weight--700 zs-bg-white">
+                {{'sinergia-widget.select-action.label' | translate}}
+              </mat-option>
+              <mat-option *ngFor="let action of commonActions" [value]="action">
+                {{action.labelMultilingual[language]}}
+              </mat-option>
+            </mat-select>
+          </button>
+        </div>
+
+        <!-- button actions -->
+        <div *ngIf="actions?.length !== 0" class="ms-2 d-flex">
+          <button role="button" *ngFor="let action of actions" mat-flat-button color="accent"
+                   class="text-uppercase zs-letter-spacing--05 d-none d-sm-block mx-1"
+                   attr.aria-label="{{action.labelMultilingual[language]}}"
+                   (click)="doExecuteEntityAction(action)"
+                   matTooltip="{{action.labelMultilingual[language]}}"
+                   [disabled] = "isIdividualActionButtonDisabled(action)"
+                   [hidden] = "isIndividualActionButtonHidden(action)"
+                   [ngStyle]="!isIdividualActionButtonDisabled(action) ? {'background-color':  action.color} : null">
+            {{action.labelMultilingual[language]}}
+          </button>
+
+          <!-- button actions: mobile-->
+          <!-- todo valutare con andrea la visualizzazione delle azioni con più bottoni: menu; hamburger; accordion, etc...-->
+          <button role="button" mat-mini-fab *ngFor="let action of actions"
+                  class="mat-icon-button d-block d-sm-none mx-1 mt-1"
+                  attr.aria-label="{{action.labelMultilingual[language]}}"
+                  [class.zs-text-color--darkblue]="action.class"
+                  [disabled] = "isIdividualActionButtonDisabled(action)"
+                  [hidden] = "isIndividualActionButtonHidden(action)"
+                  [ngStyle]="!isIdividualActionButtonDisabled(action) ? {'background-color':  action.color} : null"
+                  (click)="doExecuteEntityAction(action)"
+                  matTooltip="{{action.labelMultilingual[language]}}">
+            <mat-icon class="sinergia-mx-4">{{action.icon}}</mat-icon>
+          </button>
+        </div>
+
+        <!-- create action -->
+        <div *ngIf="showFolderTree ? !!selectedFolderId && selectedNormalCreationOptions.length > 0 : entityConfig?.creatable === '1'" class="ms-2">
+          <button role="button" mat-flat-button color="accent" class="text-uppercase zs-letter-spacing--05 d-none d-sm-block"
+                  [matMenuTriggerFor]="showFolderTree ? normalCreateMenu : null"
+                  (click)="!showFolderTree && doExecuteEntityAction(actionNew)"
+                  [attr.aria-label]="newActionLabel"
+                  [matTooltip]="newActionLabel">
+            {{newActionLabel}}
+          </button>
+
+          <button role="button" mat-mini-fab
+                  class="mat-icon-button d-block d-sm-none ms-2 mt-1"
+                  [attr.aria-label]="newActionLabel"
+                  [class.zs-text-color--darkblue]="actionNew.class"
+                  color="accent"
+                  [disabled] = "isIdividualActionButtonDisabled(actionNew)"
+                  [hidden] = "isIndividualActionButtonHidden(actionNew)"
+                  [ngStyle]="!isIdividualActionButtonDisabled(actionNew) ? {'background-color':  actionNew.color} : null"
+                  [matMenuTriggerFor]="showFolderTree ? normalCreateMenu : null"
+                  (click)="!showFolderTree && doExecuteEntityAction(actionNew)"
+                  [matTooltip]="newActionLabel">
+            <mat-icon class="sinergia-mx-4">{{actionNew.icon}}</mat-icon>
+          </button>
+          <mat-menu #normalCreateMenu="matMenu">
+            <button mat-menu-item *ngFor="let option of selectedNormalCreationOptions"
+                    (click)="onFolderCreateRequested({entityName: option.entityName, parentId: selectedFolderId})">
+              {{language === 'en' ? (option.labelEN || option.entityName) : (option.labelIT || option.entityName)}}
+            </button>
+          </mat-menu>
+        </div>
+      </div>
+    </div>
+    <!-- Line 1: end-->
+
+    <!-- Line 3: start-->
+    <div class="col-12 px-0 d-flex align-items-center justify-content-between">
+      <!-- Filtri applicati: start -->
+      <div *ngIf="!hideAppliedFilterSummary && !unifiedListStyle"
+           class="workplace__favorite-details--width float-start align-items-center pe-2">
+        <!--Tolta icona clear filtri come richiesto da P.Geraci per rilascio del 7/08/2020-->
+        <!--        <button *ngIf="showClearFilters" mat-button mat-icon-button matTooltip="{{'sinergia-widget-entity.clear-filters' | translate}}" (click)="doClearFilters()">
+                  <mat-icon>clear</mat-icon>
+                </button>-->
+        <div class="w-100 text-truncate zs-font-size--12 pt-3 zs-letter-spacing--025 zs-text-color--carbongray"
+             matTooltip="{{vievWithoutHTML(doFilterApplied())}}"
+        [innerHTML]="doFilterApplied()">
+        </div>
+      </div>
+      <!-- Filtri applicati: end -->
+
+      <!--  actions: start    -->
+      <div class="float-end h-100 d-flex justify-content-end align-items-center">
+        <div *ngIf="commonActionSelection && showCommonActionsInToolbar"
+             class="sinergia-unified-picker"
+             [class.is-disabled]="commonActions.length === 0 || isLoading">
+          <mat-icon class="sinergia-unified-picker__icon" aria-hidden="true">checklist</mat-icon>
+          <mat-select #toolbarActionSelect
+                      [disabled]="commonActions.length === 0 || isLoading"
+                      [attr.aria-label]="'sinergia-widget-entity.common-action.placeholder' | translate"
+                      [placeholder]="'sinergia-widget-entity.common-action.placeholder' | translate"
+                      (selectionChange)="doExecuteSelectedCommonAction($event)">
+            <mat-option *ngFor="let action of commonActions" [value]="action">
+              {{action.labelMultilingual[language]}}
+            </mat-option>
+          </mat-select>
+          <mat-icon class="sinergia-unified-picker__arrow" aria-hidden="true">expand_more</mat-icon>
+        </div>
+
+        <!-- Search in the table -->
+        <div class="sinergia-unified-search">
+          <!-- Filter block -->
+          <div class="sinergia-container__filter-table sinergia-unified-search__content">
+
+            <mat-icon class="sinergia-unified-search__icon" (click)="applyFilter()">search</mat-icon>
+
+            <!-- Input for the filter -->
+            <input type="text" class="sinergia-unified-search__input"
+                   placeholder="{{'sinergia-widget-entity.filter.placeholder' | translate}}"
+                   [(ngModel)]="filteredValue"
+                   (keydown.enter)="applyFilter()">
+            <!-- Close icon in the input -->
+            <mat-icon class="sinergia-unified-search__clear" [tabindex]="0"
+                      role="button"
+                      [hidden]="doClearFilterIconHidden()"
+                      (keydown.enter)="doClearFilterValue()"
+                      (click)="doClearFilterValue()">close
+            </mat-icon>
+          </div>
+        </div>
+
+        <!--  button select for manage table's columns -->
+        <div class="float-end ms-1 d-flex">
+
+          <button *ngIf="!unifiedListStyle" mat-icon-button type="button" role="button"
+                  attr.aria-label="{{'sinergia-widget-entity.icon-visible-data.tooltip' | translate}}"
+                  matTooltip="{{'sinergia-widget-entity.icon-visible-data.tooltip' | translate}}"
+                  class="zs-size--48"
+                  [tabindex]="-1">
+            <mat-icon class="zs-text-color--carbongray sinergia-element__select--icon-button"
+                      [ngClass]="{'zs-text-color--carbongray' : searchResult}">
+              format_list_bulleted
+            </mat-icon>
+            <mat-select class="zs-scrollbar sinergia-details-header__select-mat-input"
+                        multiple
+                        disableOptionCentering
+                        panelClass="mt-4"
+                        [(ngModel)]="colsManager"
+                        [compareWith]="doTableColsCompare"
+                        (selectionChange)="updateTableCols($event)"
+                        (openedChange)="doSendConfiguration($event)">
+              <mat-option role="option" *ngFor="let option of tableConfig | sinergiaColsManager"
+                          [value]="option">
+                {{option.labelMultilingual[language]}}
+              </mat-option>
+            </mat-select>
+          </button>
+
+          <!--  button refresh data -->
+          <button *ngIf="!hideRefreshButton" role="button" mat-icon-button class="zs-text-color--carbongray zs-size--48" (click)="doRefreshData()"
+                  attr.aria-label="{{'sinergia-widget-entity.icon-refresh.tooltip' | translate}}"
+                  [ngClass]="{'zs-text-color-carbongray' : searchResult}"
+                  attr.aria-label="{{'sinergia-widget-entity.icon-refresh.tooltip' | translate}}">
+            <mat-icon matTooltip="{{'sinergia-widget-entity.icon-refresh.tooltip' | translate}}">update</mat-icon>
+          </button>
+
+          <!--  button folder tree: only for folder entities (sinergiaFolder) -->
+          <div class="button-filter" *ngIf="showFolderTree">
+            <button role="button" mat-icon-button (click)="folderSidenav.toggle()" class="zs-text-color--carbongray zs-size--48"
+                    attr.aria-label="{{'sinergia-widget-entity.icon-folder-tree.tooltip' | translate}}">
+              <mat-icon class="zs-text-color--carbongray"
+                        matTooltip="{{'sinergia-widget-entity.icon-folder-tree.tooltip' | translate}}">folder_open</mat-icon>
+            </button>
+          </div>
+
+          <!--  button filters -->
+          <div class="button-filter" *ngIf="!unifiedListStyle">
+            <!-- button filter show in mobile -->
+            <button role="button" mat-icon-button (click)="sidenav.toggle()" class="zs-text-color--carbongray zs-size--48"
+                    attr.aria-label="{{'sinergia-widget-entity.icon-filter.tooltip' | translate}}"
+                    [ngClass]="{'zs-text-color--carbongray' : searchResult}">
+              <mat-icon class="zs-text-color--carbongray" attr.aria-label="{{'sinergia-widget-entity.icon-filter.tooltip' | translate}}">filter_alt</mat-icon>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Menu  -->
+
+      </div>
+      <!--  actions: end    -->
+    </div>
+    <!-- Line 3: end-->
+  </div>
+  <!-- header: end -->
+
+  <mat-sidenav-container role="main" [ngClass]="{'sinergia__height-sidenv-container-entity': !uncleanMode}" class=" sinergia__height-sidenv-container zs-bg-white" [hasBackdrop]="false">
+    <!-- mat sidenav - folder tree (folder entities only) -->
+    <mat-sidenav #folderSidenav class="sinergia-folder-tree-sidenav" position="start" [opened]="showFolderTree && screenWidth > 840" [mode]="screenWidth > 840 ? 'side' : 'over'">
+      <sinergia-folder-tree *ngIf="showFolderTree"
+                        [entityName]="entityName"
+                         [entityConfig]="entityConfig"
+                         [selectedFolderId]="selectedFolderId"
+                        (folderSelected)="onFolderSelected($event)"
+                         (createRequested)="onFolderCreateRequested($event)"
+                        (closeFolderSidenav)="folderSidenav.close()">
+      </sinergia-folder-tree>
+    </mat-sidenav>
+
+    <!-- mat sidenav - filter component-->
+    <mat-sidenav #sidenav position="end" [mode]="screenWidth > 840 ? 'side' : 'over'">
+      <sinergia-filters *ngIf="!!entityConfig && entityConfig.hiddenFilter !== '1'"
+                    [folderContentTypes]="selectedFolderContentTypes"
+                    (closeFilterSidenav)="sidenav.close()">
+      </sinergia-filters>
+    </mat-sidenav>
+
+    <!-- mat sidenav content - entity table-->
+    <mat-sidenav-content class="overflow-hidden entity-table-content">
+      <!-- contenitore tabella: start  -->
+      <div (scroll)="onTableScroll($event)"
+           class="h-100 w-100 d-inline-block zs-scrollbar entity-table-scroll"
+           [ngClass]="{'sinergia-details__content-container': !reducedHeader, 'sinergia-details__content-container--unclean-mode': reducedHeader}">
+
+        <table role=table #entityTable class="w-100 sinergia-table entity-table"
+               [class.sinergia-list-table]="unifiedListStyle"
+               [class.sinergia-list-table--resizable]="enableColumnResize"
+               mat-table matSort
+               [matSortStart]="'desc'"
+               [matSortActive]="listParams.sortActive"
+               [matSortDirection]="listParams.sortDirection"
+               [dataSource]="itemsList"
+               (matSortChange)="sortItemList($event)">
+
+          <ng-container *ngFor="let name of displayedColumns"
+                        [matColumnDef]="name"
+                        [sticky]="tableConfig[name].fixedPosition === 'start'"
+                        [stickyEnd]="tableConfig[name].fixedPosition === 'end' || (unifiedListStyle && tableConfig[name].type === 'openItem')">
+
+            <th mat-header-cell
+                mat-sort-header
+                *matHeaderCellDef
+                [disabled]="tableConfig[name].sortable !== '1' || tableConfig[name].type === 'folders'"
+                [style.width.px]="columnWidth(name)"
+                [ngSwitch]="tableConfig[name].type"
+                [ngClass]="tableConfig[name].style" class="sinergia-cell-13 zs-text-color--darkgray zs-font-weight--400">
+
+              <div *ngSwitchCase="'checkbox'" role="checkbox" class="text-start sinergia-table__checkbox--height">
+                <mat-checkbox type="checkbox" [color]="unifiedListStyle ? 'primary' : 'accent'"
+                              [indeterminate]="doVerifySelectionHasValue(name)"
+                              [checked]="doIsAllSelected(name)"
+                              (change)="$event ? doColMasterToggle(name) : null">
+                </mat-checkbox>
+              </div>
+
+              <!-- Icon -->
+              <!--          <div *ngSwitchCase="'icon'">-->
+              <!--            <mat-icon>{{'home'}}</mat-icon>-->
+              <!--          </div>-->
+
+              <!-- favorite: icon + action -->
+              <div  *ngSwitchCase="'favorite'">
+              </div>
+
+              <!-- select: icon + action -->
+              <div *ngSwitchCase="'commonActions'">
+                {{tableConfig[name].labelMultilingual[language]}}
+              </div>
+
+              <!-- Icon: only view, no action -->
+              <!--          <div *ngSwitchCase="'actionIcon'" class="d-flex align-items-center sinergia-table__actionIcon&#45;&#45;height">-->
+              <!--            <mat-icon>{{tableConfig[name].icon}}</mat-icon>-->
+              <!--          </div>-->
+
+              <div *ngSwitchCase="'openItem'"></div>
+
+              <!-- Default case -->
+              <div *ngSwitchDefault matTooltip="{{tableConfig[name].labelMultilingual[language]}}"
+                   class="text-truncate">
+                {{tableConfig[name].labelMultilingual[language]}}
+              </div>
+
+              <span *ngIf="isResizableColumn(name)" class="sinergia-column-resize-handle"
+                    role="separator" tabindex="0" aria-orientation="vertical"
+                    [attr.aria-label]="(language.startsWith('en') ? 'Resize column ' : 'Ridimensiona colonna ') + (tableConfig[name]?.labelMultilingual?.[language] || name)"
+                    (pointerdown)="beginColumnResize($event, name)"
+                    (keydown)="resizeColumnByKeyboard($event, name)"
+                    (click)="$event.stopPropagation()"></span>
+            </th>
+
+            <td mat-cell *matCellDef="let item" [style.width.px]="columnWidth(name)"
+                [ngClass]="tableConfig[name].style" class="sinergia-cell-13"
+                [ngSwitch]="tableConfig[name].type">
+
+              <div *ngSwitchCase="'checkbox'" role="checkbox" class="sinergia-table__checkbox--height">
+                <mat-checkbox type="checkbox" [color]="unifiedListStyle ? 'primary' : 'accent'"
+                              (change)="$event ? findCommonActions(name, item) : null"
+                              [checked]="doIsRowSelected(name, item)">
+                </mat-checkbox>
+              </div>
+
+              <!-- Apri: sempre disponibile, stessa destinazione del link sul campo -->
+              <div *ngSwitchCase="'openItem'" class="text-end">
+                <button type="button" mat-icon-button
+                        class="zs-text-color--carbongray"
+                        [attr.aria-label]="'sinergia-widget-entity.open-item.tooltip' | translate"
+                        matTooltip="{{'sinergia-widget-entity.open-item.tooltip' | translate}}"
+                        (click)="viewItemDetails(item)">
+                  <mat-icon>visibility</mat-icon>
+                </button>
+              </div>
+
+              <!-- Icon -->
+              <!--          <div *ngSwitchCase="'icon'">-->
+              <!--            <mat-icon>{{'home'}}</mat-icon>-->
+              <!--          </div>-->
+
+              <!-- favorite: icon + action -->
+              <div *ngSwitchCase="'favorite'">
+                <mat-icon role="button" class="sinergia-cursor--pointer sinergia__color--light text-[20px] mt-[0px] text-center"
+                          [attr.aria-pressed]="item.data.favorite !== '0'"
+                          attr.aria-label="{{'sinergia-widget-item.header.favorite.icon' | translate}}"
+                          [ngClass]="{'sinergia-icon__orange': item.data.favorite !== '0'}"
+                          [tabindex]="-1"
+                          (click)="doSetFavorite(item)" (keydown.enter)="doSetFavorite(item)">
+                  {{'star'}}
+                </mat-icon>
+              </div>
+
+              <!--              TODO per adesso non eliminare, visualizziamo email come text, poi vediamo-->
+              <!--              &lt;!&ndash; Mailto &ndash;&gt;-->
+              <!--              <span *ngSwitchCase="'mailto'">-->
+              <!--                <a [attr.href]="'mailto:' + item[name]">{{item[name]}}</a>-->
+              <!--              </span>-->
+
+              <!-- select for commonActions-->
+
+              <div *ngSwitchCase="'commonActions'" class="sinergia-container--button-select float-end ms-3 zs-text-color--darkgray">
+                <button *ngIf="item.actions.length > 0" class="w-100 zs-text-color--darkgray" mat-button [tabindex]="-1">
+                  <mat-select disableOptionCentering panelClass="mt-4" placeholder="{{tableConfig[name].labelMultilingual[language]}}">
+                    <mat-option class="px-3 py-2 zs-font-weight--700 zs-bg-white">{{'sinergia-widget.select-action.label' | translate}}</mat-option>
+                    <mat-option *ngFor="let option of item.actions" [value]="option"
+                                (onSelectionChange)="executeAction($event, option, item)">
+                      {{option.labelMultilingual[language]}}
+                    </mat-option>
+                  </mat-select>
+                </button>
+              </div>
+
+              <!-- Icon: action -->
+              <!--          <div *ngSwitchCase="'actionIcon'" class="d-flex align-items-center sinergia-table__actionIcon&#45;&#45;height">-->
+              <!--            <mat-icon matTooltip="{{tableConfig[name].labelMultilingual[language]}}"-->
+              <!--                      class="sinergia-cursor&#45;&#45;pointer"-->
+              <!--                      (click)="doExecuteAction(name, item)">-->
+              <!--              {{tableConfig[name].icon}}-->
+              <!--            </mat-icon>-->
+              <!--          </div>-->
+
+              <!--          &lt;!&ndash; Button: action &ndash;&gt;-->
+              <!--          <button mat-flat-button color="accent" class="w-100" *ngSwitchCase="'actionButton'"-->
+              <!--                  matTooltip="{{tableConfig[name].labelMultilingual[language]}}"-->
+              <!--                  (click)="doExecuteAction(name, item)">{{tableConfig[name].labelMultilingual[language]}}</button>-->
+
+              <!-- select -->
+              <!--              TODO per adesso non eliminare, nella tabella non sono previste le select, tranne actions -->
+              <!--              <mat-select *ngSwitchCase="'select'"-->
+              <!--                          class="sinergia-element__select">-->
+              <!--                <mat-option *ngFor="let option of item[name]" [value]="option">-->
+              <!--                  {{ option }}-->
+              <!--                </mat-option>-->
+              <!--              </mat-select>-->
+
+              <!-- case matchingSearch-->
+              <div *ngSwitchCase="'matchingSearch'" class="sinergia-widget-entity__matching-search">
+                <span class="mat-chip sinergia-widget-entity__match-chip" *ngFor="let match of foundInMatches(item, name)">
+                  {{match}}
+                </span>
+              </div>
+
+              <!-- Campo di sistema "Cartelle": percorso della cartella dell'istanza, un link per livello -->
+              <sinergia-folders-cell *ngSwitchCase="'folders'" [item]="item" [language]="language"></sinergia-folders-cell>
+
+              <!-- Link, data, booleano e testo: cella condivisa con la pagina Cartelle -->
+              <sinergia-table-cell *ngSwitchDefault
+                                   [config]="tableConfig[name]"
+                                   [value]="item.data[name]"
+                                   [chip]="name === 'entityLabelMultilingual'"
+                                   (open)="viewItemDetails(item)"></sinergia-table-cell>
+            </td>
+          </ng-container>
+          <!-- Altre Colonne -->
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+        </table>
+
+        <!-- Mat-Table -->
+
+        <!-- Request error: the search call failed, this is NOT an empty result -->
+        <div class="text-center py-3 zs-text-color--carbongray" *ngIf="!!loadError && !isLoading">
+          <mat-icon class="align-middle me-1">error_outline</mat-icon>
+          <span>{{'sinergia-client.w-entity.label-load-error' | translate}}</span>
+        </div>
+
+        <!-- Empty list -->
+        <div class="text-center py-3" *ngIf="!loadError && itemsList.data.length === 0 && !!haveCustomFilters && !isLoading">
+          <span class="text-[13px]">{{'sinergia-client.w-to-do-list.label-no-element' | translate}}</span>
+        </div>
+
+        <div class="text-center py-3" *ngIf="!loadError && !haveCustomFilters && !isLoading">
+          <span>{{'sinergia-client.w-to-do-list.label-need-filter' | translate}}</span>
+        </div>
+
+      </div>
+      <!-- contenitore tabella: end -->
+
+        <!-- Explicit pager for Home and search tabs, outside the scrolling rows. -->
+        <div *ngIf="homePagination && haveCustomFilters && !loadError && !isLoading"
+             class="doc-home-pager" aria-label="Paginazione elenco">
+          <span class="doc-home-pager__range">
+            {{ homePageRangeStart }}–{{ homePageRangeEnd }} di {{ homeExpectedTotal !== null ? homeExpectedTotal : homeLoadedItems.length }}{{ homeExpectedTotal !== null || homeServerLastPage ? '' : '+' }}
+          </span>
+          <label>
+            Righe per pagina
+            <select [attr.aria-label]="'Righe per pagina ' + (uncleanMode?.title || entityName)"
+                    [value]="homePageSize" (change)="changeHomePageSize($event)">
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+          <span class="doc-home-pager__spacer"></span>
+          <button type="button" aria-label="Pagina precedente" [disabled]="homePageIndex === 0 || isLoading"
+                  (click)="goToHomePage(homePageIndex - 1)">‹</button>
+          <button type="button" class="is-current" [attr.aria-current]="'page'" disabled>
+            {{ homePageIndex + 1 }}
+          </button>
+          <button type="button" aria-label="Pagina successiva"
+                  [disabled]="!canGoToNextHomePage || isLoading"
+                  (click)="goToHomePage(homePageIndex + 1)">›</button>
+        </div>
+
+      <!-- Spinner entity page -->
+      <div *ngIf="!thisRoute()">
+        <div *ngIf="isLoading">
+          <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+            <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                                  color="primary"
+                                  mode="indeterminate"
+                                  class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+            </mat-progress-spinner>
+          </div>
+        </div>
+      </div>
+
+    </mat-sidenav-content>
+
+  </mat-sidenav-container>
+
+  <!-- Spinner workplace page -->
+  <div *ngIf="thisRoute()">
+    <div *ngIf="isLoading">
+      <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+        <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                              color="primary"
+                              mode="indeterminate"
+                              class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+        </mat-progress-spinner>
+      </div>
+    </div>
+  </div>
+
+</div>
+

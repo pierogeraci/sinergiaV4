@@ -1,0 +1,92 @@
+@import '../../../sinergia-folders-page/components/folder-dialog';
+
+.fsd__body {
+  min-width: min(760px, 86vw);
+}
+
+.fsd__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fsd__tree {
+  height: min(420px, 55vh);
+  overflow: auto;
+  padding: 8px 6px;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+}
+
+.fsd__picked {
+  min-width: 0;
+}
+
+.fsd__picked-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fsd__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: min(380px, 50vh);
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fsd__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 8px;
+  border-radius: 999px;
+  background: #e6f0fa;
+  color: #00468a;
+  font-size: 12px;
+  font-weight: 600;
+
+  mat-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+.fsd__chip-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fsd__chip-remove {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(0, 70, 138, .12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #005aa9;
+    outline-offset: 1px;
+  }
+}

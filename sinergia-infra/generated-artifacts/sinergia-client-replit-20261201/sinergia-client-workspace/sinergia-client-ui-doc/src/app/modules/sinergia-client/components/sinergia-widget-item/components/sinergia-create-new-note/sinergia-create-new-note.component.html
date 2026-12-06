@@ -1,0 +1,37 @@
+<div class="eu-note-backdrop" (click)="doClose()" aria-hidden="true"></div>
+<div class="eu-dialog eu-note-dialog" role="dialog" aria-modal="true" [attr.aria-label]="getTitleNote() | translate"
+     (keydown.escape)="doClose()">
+  <header class="eu-dialog-head">
+    <div>
+      <span class="eu-card-kicker">{{isNew ? 'NUOVA NOTA' : 'MODIFICA NOTA'}}</span>
+      <h2>{{isNew ? 'Crea nota' : (newNoteForm.get('title').value || 'Nota')}}</h2>
+    </div>
+    <button type="button" class="eu-icon-button" (click)="doClose()" aria-label="Chiudi"><mat-icon>close</mat-icon></button>
+  </header>
+
+  <form [formGroup]="newNoteForm" autocomplete="off" class="eu-note-form">
+    <ng-container *ngFor="let field of config">
+      <div *ngIf="field.entityComponentWidget.type === 'textbox'" class="eu-note-field">
+        <label for="eu-note-title">Titolo</label>
+        <input id="eu-note-title" type="text" [formControlName]="field.name" placeholder="Titolo della nota" cdkFocusInitial
+               [class.is-invalid]="!isValid(field.name)">
+        <span class="eu-note-error" *ngIf="!isValid(field.name)">Il titolo è obbligatorio.</span>
+      </div>
+      <div *ngIf="field.entityComponentWidget.type === 'ckeditor'" class="eu-note-field eu-note-editor">
+        <label>Testo</label>
+        <ckeditor *ngIf="noteEditorConfig" [editor]="noteEditor" [formControlName]="field.name" [config]="noteEditorConfig"></ckeditor>
+      </div>
+    </ng-container>
+  </form>
+
+  <footer class="eu-dialog-actions">
+    <button type="button" class="eu-danger-button eu-note-delete" *ngIf="!isNew"
+            (click)="!confirmDelete ? doConfirmDeleteNote() : doDeleteNote()">
+      <mat-icon>delete_outline</mat-icon>
+      {{(!confirmDelete ? 'sinergia-notes&attach.button-delete' : 'sinergia-notes&attach.button-confirm') | translate}}
+    </button>
+    <button type="button" class="eu-outline-button" (click)="doClose()">Annulla</button>
+    <button type="button" class="eu-primary-button" *ngIf="isNew" [disabled]="!isChanged()" (click)="doCreateNote()">Crea</button>
+    <button type="button" class="eu-primary-button" *ngIf="!isNew" [disabled]="!isChanged()" (click)="doUpdateNote()">Salva</button>
+  </footer>
+</div>

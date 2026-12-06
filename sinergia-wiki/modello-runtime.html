@@ -132,6 +132,7 @@ HTML generato: aggiornare il Markdown e rigenerare entrambi i formati prima di p
 <li><a href="#permessi-e-azioni-runtime">Permessi e azioni runtime</a></li>
 <li><a href="#titolo-validazione-e-preferiti">Titolo, validazione e preferiti</a></li>
 <li><a href="#gerarchia-degli-item">Gerarchia degli Item</a></li>
+<li><a href="#più-cartelle-per-un-item">Più cartelle per un Item</a></li>
 <li><a href="#limiti-delle-garanzie">Limiti delle garanzie</a></li></ul></details>
 <article><h1 id="istanze-gerarchie-e-versioni">Istanze, gerarchie e versioni</h1>
 <p><a href="index.html">Indice</a> · <a href="modello-entita.html">Modello delle entità</a></p>
@@ -337,6 +338,10 @@ vuota, soprattutto sul percorso di scrittura/validazione.</p>
 <td><code>sinergiaAncestors</code></td>
 <td>Lista di antenati, prodotta dal server</td>
 </tr>
+<tr>
+<td><code>sinergiaLinkedFolderIds</code></td>
+<td>Cartelle aggiuntive collegate all'Item; gestito dal server</td>
+</tr>
 </tbody>
 </table></div>
 <p>Titolo e altri valori possono essere in <code>data</code>, non assumere campi
@@ -407,6 +412,41 @@ La cascata è un'operazione dedicata: prevalidare l'intero insieme,
 rispettare l'ordine, preservare risorse condivise (es. note multi-parent),
 segnalare pulizia parziale come errore. Non usare pulizia manuale Mongo
 per correggere un albero.</p>
+<h3 id="più-cartelle-per-un-item">Più cartelle per un Item</h3>
+<p>Un Item che non è una cartella può comparire in più cartelle senza
+trasformare la gerarchia in un grafo. <code>sinergiaParentId</code> resta il solo
+padre principale e governa percorso, antenati, spostamento e cascata;
+<code>sinergiaLinkedFolderIds</code> contiene gli ID delle cartelle aggiuntive.
+Le cartelle stesse non possono essere collegate a più cartelle.</p>
+<p>Il collegamento verifica prima che l'Item sorgente sia accessibile al
+profilo, che la destinazione sia una cartella, che il tipo dell'Item sia
+ammesso fra i contenuti <code>byReference</code> e che il profilo possa aggiungerlo
+in quella cartella. La cartella principale non può essere aggiunta come
+collegamento; l'operazione è idempotente e il limite predefinito è 20
+cartelle aggiuntive per Item (<code>sinergia.engine.config.hierarchy.max-linked-folders</code>).
+Lo scollegamento richiede accesso all'Item e, se la cartella esiste,
+permesso <code>removable</code>; un collegamento già assente non richiede una
+seconda scrittura.</p>
+<p>La membership di una cartella comprende gli Item che la indicano come
+padre principale oppure che la contengono in
+<code>sinergiaLinkedFolderIds</code>. Filtri di contenuto, pagine dei figli,
+conteggi e ambito di ricerca del sottoalbero includono entrambe le
+forme di appartenenza come vincolo obbligatorio. L'elenco dei collegati
+restituito per un Item comprende solo cartelle visibili al profilo;
+gli ID grezzi non vengono esposti nel DTO pubblico dell'Item.</p>
+<p>Spostare un Item in una cartella alla quale era già collegato la
+promuove a padre principale e rimuove il collegamento corrispondente.
+Spostare una cartella non modifica i collegamenti degli Item. La
+cancellazione ordinaria continua a essere bloccata se esistono figli
+con quella cartella come padre principale; gli Item soltanto collegati
+non sono figli principali e i loro riferimenti vengono rimossi dopo la
+cancellazione. La pulizia attraversa tutte le collection applicative,
+non soltanto gli Item visibili a chi ha cancellato la cartella.</p>
+<p>La scrittura del collegamento sul singolo Item è atomica, ma la pulizia
+che coinvolge più documenti o collection non è una transazione unica.
+Se si interrompe dopo la cancellazione, la riparazione rimuove riferimenti
+a cartelle mancanti, duplicati e riferimenti ridondanti al padre
+principale. Questo non rende atomiche le operazioni tra collection.</p>
 <h2 id="limiti-delle-garanzie">Limiti delle garanzie</h2>
 <p>Versioni di definizioni, versioni di file e stato workflow sono tre
 cicli diversi. Gli Item non diventano automaticamente versionati a ogni

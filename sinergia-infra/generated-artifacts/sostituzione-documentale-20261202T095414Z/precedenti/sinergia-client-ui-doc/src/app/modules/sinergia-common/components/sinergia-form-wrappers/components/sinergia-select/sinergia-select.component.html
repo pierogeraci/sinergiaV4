@@ -1,0 +1,37 @@
+<!-- Field Select -->
+<mat-form-field [color]="'accent'" class="w-100">
+
+  <!-- Label -->
+  <mat-label [ngClass]="{'mat-input-element-error': !isValid()}">
+    {{config?.entityComponentFormConfig?.labelMultilingual[language]}}
+  </mat-label>
+
+  <mat-select [formControl]="formCtl"
+              [disableOptionCentering]="attr?.disableOptionCentering"
+              disableOptionCentering panelClass="mt-4"
+              [placeholder]="config?.entityComponentFormConfig?.placeholderMultilingual[language]"
+              [compareWith]="selectCompare">
+    <mat-select-trigger *ngIf="!!selectedTrigger?.icon" class="ps-5">
+      <mat-icon class="zs-text-color--carbongray position-absolute bottom-0 start-0" >{{selectedTrigger.icon}}</mat-icon>
+      {{!!selectedTrigger?.value ? selectedTrigger?.value[language] : ''}}
+    </mat-select-trigger>
+
+    <mat-option class="fw-bold" [hidden]="">
+      {{'sinergia-widget.select-form-default.label' | translate}}
+    </mat-option>
+
+    <mat-option *ngFor="let option of optionsList"
+                [value]="option.key"
+                [disabled]="!!option.disabled"
+                (onSelectionChange)="getSelectedOptionValue($event,option)">
+      <mat-icon class="zs-text-color--carbongray" *ngIf="!!option.icon">{{option.icon}}</mat-icon>
+      {{option.value[language]}}
+    </mat-option>
+  </mat-select>
+
+  <!-- Error message element -->
+  <mat-error [hidden]="isValid()">
+    {{'sinergia-error.information.invalid' | translate}}
+  </mat-error>
+
+</mat-form-field>

@@ -144,9 +144,37 @@ La proiezione ACE post-ricerca può ridurre la pagina rispetto al count raw.
 
 ### Filtri virtuali e contenuti
 
-`sinergiaGeneralSearch` è la ricerca generica multi-campo;
+`sinergiaGeneralSearch` è la ricerca generica multi-campo (campo «Cerca»);
 `sinergiaTagSearch`, `sinergiaAssetSearch`, `sinergiaParentSearch`
 sono contratti virtuali, non necessariamente campi Mongo materializzati.
+
+Il testo di `sinergiaGeneralSearch` è diviso in termini separati da spazi;
+una frase fra virgolette resta un termine unico e i termini oltre il decimo
+sono ignorati. Un'istanza è trovata quando **ogni** termine corrisponde ad
+almeno una di queste alternative, anche diverse da termine a termine:
+
+| Alternativa | Confronto |
+|---|---|
+| Titolo e proprietà ricercabili di tipo testo (tendine comprese) | contiene, senza distinzione fra maiuscole e minuscole |
+| Proprietà ricercabili numeriche | contiene sulla forma testuale, solo per termini numerici (la virgola vale come punto) |
+| Proprietà ricercabili di tipo data | contiene sulla forma ISO o `gg/mm/aaaa hh:mm:ss` (UTC), solo per termini che possono essere una data o un anno |
+| Proprietà ricercabili di tipo riferimento | contiene su titolo e descrizione breve salvati nel riferimento (`title`, `repr.it`, `repr.en`) |
+| Proprietà ricercabili dei gruppi strutturati | come sopra, sul percorso `data.<gruppo>.<proprietà>` |
+| Identificativo dell'istanza | uguaglianza esatta, solo per termini di 24 caratteri esadecimali |
+| Tag | il nome di un tag dell'istanza contiene il termine |
+| File | nome, estensione, descrizione o collegamento esterno di un file dell'istanza contiene il termine |
+
+Le proprietà booleane non partecipano. Dei riferimenti si cerca la copia
+salvata nell'istanza, senza leggere l'entità destinazione: una destinazione
+rinominata dopo il collegamento si trova con il nome salvato. I percorsi dei
+file derivano dai contenuti della definizione corrente dell'entità: i file
+salvati sotto un nome di contenuto non più presente non sono cercati.
+
+Il vincolo è un gruppo a sé, in AND con gli altri filtri, e vale allo stesso
+modo per risultati e conteggi. Quando la stessa richiesta contiene anche
+`sinergiaTagSearch` o `sinergiaAssetSearch`, i tre restano alternative fra
+loro. `matchingSearch` riporta le etichette dei campi leggibili che contengono
+almeno un termine, più `Identificativo`, `Tag` e `Asset` quando pertinenti.
 Il Client normalizza anche workflow concluso verso status task IN/NIN,
 e filtri TAG/ASSET verso la ricerca generica secondo il relativo servizio.
 In liste a cartelle le colonne filtrabili derivano dal contenuto reale
@@ -164,6 +192,32 @@ Questo riduce round-trip, payload e sovrascritture concorrenti.
 Atomicità della singola update Mongo non implica atomicità fra
 collection, GridFS o microservizi. Controllare esito/matched count e
 non applicare “read-modify-save” sull'intera proiezione filtrata.
+
+### Collegamenti aggiuntivi alle cartelle
+
+Gli Item non-cartella possono avere, oltre al padre principale,
+`sinergiaLinkedFolderIds`: una lista di `ObjectId` delle altre cartelle
+in cui compaiono. Il campo appartiene al documento dell'Item nella sua
+collection `<entityName>Instances`; non esiste una collection separata
+di relazioni. I documenti precedenti al campo sono interpretati come
+senza collegamenti.
+
+L'indice ascendente su `sinergiaLinkedFolderIds` è creato all'avvio
+dell'Engine, insieme agli indici del padre e degli antenati, nelle
+collection delle entità applicative non di sistema. La creazione è
+idempotente. Le scritture di collegamento usano aggiornamenti mirati
+(`$addToSet`/`$pull`): il primo evita duplicati e non riscrive l'intero
+documento. I normali salvataggi dell'Item non accettano il campo dal
+payload: conservano il valore già persistito.
+
+La cancellazione di una cartella rimuove il suo ID dagli array in tutte
+le collection applicative, senza filtro di accesso. La cartella viene
+cancellata prima della pulizia, perché Mongo non garantisce una
+transazione atomica fra tutti i documenti coinvolti. Un'interruzione
+può quindi lasciare collegamenti verso una cartella non più esistente;
+la riparazione li rimuove, insieme a duplicati e collegamenti uguali al
+padre principale. Un errore durante la pulizia viene segnalato, non
+considerato una cancellazione completamente riuscita.
 
 ## Mongock
 
@@ -242,9 +296,10 @@ e tipi errati. ID, tenant, classe, versione e stato sono assegnati
 dall'initializer. Definizioni DRAFT nascoste dal catalogo; configurare
 proprietà, accessi, layout e workflow prima della pubblicazione.
 
-Indici delle istanze: `sinergiaParentId` e `sinergiaAncestors`;
-GridFS è predisposto nel tenant. Non creare identità Mongo indipendenti
-da quelle dei servizi utenti. Snapshot non sono input.
+Indici delle istanze: `sinergiaParentId`, `sinergiaAncestors` e
+`sinergiaLinkedFolderIds`; GridFS è predisposto nel tenant. Non creare
+identità Mongo indipendenti da quelle dei servizi utenti. Snapshot non
+sono input.
 
 La prova precedente riportata in un documento di installazione copriva
 isolamento, indici, rifiuto export/retry e seed tecnici simulati.

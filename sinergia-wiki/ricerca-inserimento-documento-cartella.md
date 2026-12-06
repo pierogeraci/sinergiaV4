@@ -35,7 +35,8 @@ esatto dell'istanza. Il nome tecnico del tipo, ad esempio `exitProtocol`, non
 Il Documentale invia il filtro virtuale `sinergiaFolderInsertSearch`. L'Engine
 lo espande per ciascuna entità corrente, con alternative `OR_GROUPED` in AND
 con i vincoli già applicati alla ricerca. Il filtro `sinergiaGeneralSearch`
-delle altre schermate resta invariato.
+delle altre schermate è indipendente ed è descritto in
+[Persistenza](persistenza.md).
 
 I test Mongo usano un database temporaneo isolato e coprono valori BSON nativi,
 formati storici, campi assenti, riferimenti singoli e multipli, testo letterale

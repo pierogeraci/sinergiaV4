@@ -1,0 +1,76 @@
+<div class="fd" (keydown.escape)="close()">
+  <h2 mat-dialog-title class="fd__title">
+    <mat-icon aria-hidden="true">link</mat-icon>
+    {{ 'sinergia-client.folders.insert.title' | translate:{folder: data.folder.title} }}
+  </h2>
+
+  <mat-dialog-content class="fd__body">
+    <!-- Ricerca -->
+    <ng-container *ngIf="!chosen">
+      <label class="fd__label" for="fd-query">{{ 'sinergia-client.folders.insert.search-label' | translate }}</label>
+      <input id="fd-query" class="fd__input" type="search" autocomplete="off" cdkFocusInitial
+             [placeholder]="'sinergia-client.folders.insert.placeholder' | translate" maxlength="100"
+             [value]="query" (input)="onQuery($any($event.target).value)">
+      <p class="fd__hint">
+        {{ 'sinergia-client.folders.insert.hint' | translate }}
+      </p>
+
+      <div class="fd__results" aria-live="polite">
+        <p *ngIf="queryTooShort()" class="fd__state">{{ 'sinergia-client.folders.search.short' | translate }}</p>
+        <p *ngIf="searching" class="fd__state" role="status">
+          <mat-spinner [diameter]="14"></mat-spinner> {{ 'sinergia-client.folders.search.loading' | translate }}
+        </p>
+        <p *ngIf="searchError" class="fd__state fd__state--error" role="alert">
+          {{ 'sinergia-client.folders.insert.search-error' | translate }}
+          <button type="button" class="fd__link" (click)="retrySearch()">{{ 'sinergia-client.folders.retry' | translate }}</button>
+        </p>
+        <p *ngIf="results && results.length === 0" class="fd__state">{{ 'sinergia-client.folders.insert.none' | translate }}</p>
+        <ul *ngIf="results?.length" class="fd__list" [attr.aria-label]="'sinergia-client.folders.insert.found' | translate">
+          <li *ngFor="let result of results; trackBy: trackCandidate">
+            <button type="button" class="fd__row" (click)="choose(result)">
+              <span class="fd__type">{{ typeLabel(result.entityName) }}</span>
+              <span class="fd__name">{{ result.title || ('sinergia-client.folders.untitled' | translate) }}</span>
+              <span class="fd__where">{{ (result.currentParentId ? 'sinergia-client.folders.insert.in-other' : 'sinergia-client.folders.insert.in-none') | translate }}</span>
+            </button>
+          </li>
+        </ul>
+        <p *ngIf="truncated" class="fd__state fd__state--warning" role="status">
+          {{ 'sinergia-client.folders.insert.truncated' | translate }}
+        </p>
+      </div>
+    </ng-container>
+
+    <!-- Conferma -->
+    <ng-container *ngIf="chosen">
+      <dl class="fd__summary">
+        <dt>{{ 'sinergia-client.folders.doc' | translate }}</dt>
+        <dd>{{ chosen.title || ('sinergia-client.folders.untitled' | translate) }} <span class="fd__type">{{ typeLabel(chosen.entityName) }}</span></dd>
+        <dt>{{ 'sinergia-client.folders.insert.destination' | translate }}</dt>
+        <dd>{{ data.folder.title }}</dd>
+      </dl>
+      <p *ngIf="location === 'none'" class="fd__note">{{ 'sinergia-client.folders.insert.now-none' | translate }}</p>
+      <p *ngIf="location === 'loading'" class="fd__note" role="status">
+        <mat-spinner [diameter]="14"></mat-spinner> {{ 'sinergia-client.folders.insert.reading-location' | translate }}
+      </p>
+      <p *ngIf="location === 'known'" class="fd__note fd__note--warn" role="alert">
+        {{ 'sinergia-client.folders.insert.now-in-1' | translate }} <b>{{ locationPath }}</b>. {{ 'sinergia-client.folders.insert.move-1' | translate }} <b>{{ 'sinergia-client.folders.insert.move-2' | translate }}</b>.
+      </p>
+      <p *ngIf="location === 'unknown'" class="fd__note fd__note--warn" role="alert">
+        {{ 'sinergia-client.folders.insert.now-unknown' | translate }} {{ 'sinergia-client.folders.insert.move-1' | translate }} <b>{{ 'sinergia-client.folders.insert.move-2' | translate }}</b>.
+      </p>
+      <p *ngIf="saveError" class="fd__state fd__state--error" role="alert">{{ saveError }}</p>
+    </ng-container>
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="fd__actions">
+    <button type="button" class="fd__btn" [disabled]="saving" (click)="close()">{{ 'sinergia-client.folders.cancel' | translate }}</button>
+    <ng-container *ngIf="chosen">
+      <button type="button" class="fd__btn" [disabled]="saving" (click)="back()">{{ 'sinergia-client.folders.back' | translate }}</button>
+      <button type="button" class="fd__btn fd__btn--primary"
+              [disabled]="saving || location === 'loading'" (click)="confirm()">
+        <mat-spinner *ngIf="saving" [diameter]="14"></mat-spinner>
+        {{ (chosen.currentParentId ? 'sinergia-client.folders.insert.move-here' : 'sinergia-client.folders.insert.add') | translate }}
+      </button>
+    </ng-container>
+  </mat-dialog-actions>
+</div>

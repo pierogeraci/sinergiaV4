@@ -165,6 +165,7 @@
                                       [itemError]="itemError"
                                       [config]="entityConfig"></sinergia-folder-detail>
               <sinergia-folder-contents *ngSwitchCase="'documents'"
+                                        [folderId]="selected.id"
                                         [children]="children"
                                         [loading]="childrenLoading"
                                         [error]="childrenError"

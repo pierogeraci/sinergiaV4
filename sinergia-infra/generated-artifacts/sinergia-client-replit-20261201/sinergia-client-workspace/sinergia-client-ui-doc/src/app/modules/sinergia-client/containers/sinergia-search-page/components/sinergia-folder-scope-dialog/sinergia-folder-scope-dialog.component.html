@@ -1,0 +1,51 @@
+<div class="fd fsd" (keydown.escape)="close()">
+  <h2 mat-dialog-title class="fd__title">
+    <mat-icon aria-hidden="true">folder_special</mat-icon>
+    {{ 'sinergia-client.folders.scope.title' | translate }}
+  </h2>
+
+  <mat-dialog-content class="fd__body fsd__body">
+    <p class="fd__hint">{{ 'sinergia-client.folders.scope.hint' | translate:{max: max} }}</p>
+
+    <div class="fsd__layout">
+      <section class="fsd__tree" [attr.aria-label]="'sinergia-client.folders.scope.tree' | translate">
+        <sinergia-folders-tree [multiSelect]="true"
+                               [checkedIds]="checkedIds"
+                               [checkLimitReached]="limitReached"
+                               (folderToggled)="toggle($event)">
+        </sinergia-folders-tree>
+      </section>
+
+      <section class="fsd__picked" aria-live="polite">
+        <div class="fsd__picked-head">
+          <span class="fd__label">{{ 'sinergia-client.folders.scope.selected' | translate:{n: selected.length, max: max} }}</span>
+          <button *ngIf="selected.length" type="button" class="fd__link" (click)="clear()">
+            {{ 'sinergia-client.folders.scope.clear' | translate }}
+          </button>
+        </div>
+        <p *ngIf="!selected.length" class="fd__state">{{ 'sinergia-client.folders.scope.none' | translate }}</p>
+        <p *ngIf="limitReached" class="fd__state fd__state--warning" role="status">
+          {{ 'sinergia-client.folders.scope.limit' | translate:{max: max} }}
+        </p>
+        <ul *ngIf="selected.length" class="fsd__chips">
+          <li *ngFor="let entry of selected; trackBy: trackEntry" class="fsd__chip">
+            <mat-icon aria-hidden="true">folder</mat-icon>
+            <span class="fsd__chip-title" [title]="entry.title">{{ entry.title || ('sinergia-client.folders.untitled' | translate) }}</span>
+            <button type="button" class="fsd__chip-remove"
+                    [attr.aria-label]="'sinergia-client.folders.scope.remove' | translate:{name: entry.title}"
+                    (click)="remove(entry.id)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="fd__actions">
+    <button type="button" class="fd__btn" (click)="close()">{{ 'sinergia-client.folders.cancel' | translate }}</button>
+    <button type="button" class="fd__btn fd__btn--primary" [disabled]="!selected.length" (click)="apply()">
+      {{ 'sinergia-client.folders.scope.apply' | translate }}
+    </button>
+  </mat-dialog-actions>
+</div>

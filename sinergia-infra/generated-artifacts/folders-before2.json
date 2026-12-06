@@ -1,0 +1,868 @@
+{
+ "responses": {
+  "breadcrumb/6ac75af8980959629e359a00": {
+   "body": [
+    {
+     "entityName": "registry",
+     "id": "6ac75af8980959629e359a00",
+     "title": "Anagrafica esterna"
+    }
+   ],
+   "status": 200
+  },
+  "breadcrumb/6b06f70c2b9f4e5a2a2a3cf9": {
+   "body": [
+    {
+     "entityName": "project",
+     "id": "6b06f70c2b9f4e5a2a2a3cf9",
+     "title": "134 - Progetto 1"
+    }
+   ],
+   "status": 200
+  },
+  "breadcrumb/6b085be32b9f4e5a2a3bd76c": {
+   "body": [
+    {
+     "entityName": "project",
+     "id": "6b085be32b9f4e5a2a3bd76c",
+     "title": "23456 - Progetto 3"
+    }
+   ],
+   "status": 200
+  },
+  "breadcrumb/6b0941c32b9f4e5a2a3c9296": {
+   "body": [
+    {
+     "entityName": "project",
+     "id": "6b0941c32b9f4e5a2a3c9296",
+     "title": "ACT-203 - Progetto Raquel"
+    }
+   ],
+   "status": 200
+  },
+  "breadcrumb/6b094a792b9f4e5a2a3c92a8": {
+   "body": [
+    {
+     "entityName": "project",
+     "id": "6b094a792b9f4e5a2a3c92a8",
+     "title": "DEP-569 - hsfjdfshfdslds"
+    }
+   ],
+   "status": 200
+  },
+  "childrenWithCounts/6ac75af8980959629e359a00": {
+   "body": {
+    "children": [
+     {
+      "childCount": 5,
+      "entityName": "personalDetailsFolder",
+      "folderCount": 2,
+      "id": "6ac7c3e0980959629e36f982",
+      "itemCount": 3,
+      "sinergiaFolder": true,
+      "title": "PA Italiane (PAI)"
+     },
+     {
+      "childCount": 1,
+      "entityName": "personalDetailsFolder",
+      "folderCount": 0,
+      "id": "6ac88abf980959629e370c5a",
+      "itemCount": 1,
+      "sinergiaFolder": true,
+      "title": "PA Estere (PAE)"
+     },
+     {
+      "childCount": 2,
+      "entityName": "personalDetailsFolder",
+      "folderCount": 0,
+      "id": "6ac88ad1980959629e370c5b",
+      "itemCount": 2,
+      "sinergiaFolder": true,
+      "title": "Persone Giuridiche (PG)"
+     },
+     {
+      "childCount": 5,
+      "entityName": "personalDetailsFolder",
+      "folderCount": 0,
+      "id": "6ac88adf980959629e370c5c",
+      "itemCount": 5,
+      "sinergiaFolder": true,
+      "title": "Persone Fisiche (PF)"
+     }
+    ],
+    "truncated": false
+   },
+   "status": 200
+  },
+  "childrenWithCounts/6b06f70c2b9f4e5a2a2a3cf9": {
+   "body": {
+    "children": [
+     {
+      "childCount": 3,
+      "entityName": "recruitment",
+      "folderCount": 3,
+      "id": "6b0709dc2b9f4e5a2a2d0f5a",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Selezione risorse"
+     },
+     {
+      "childCount": 1,
+      "entityName": "offer",
+      "folderCount": 0,
+      "id": "6b0700442b9f4e5a2a2b83f1",
+      "itemCount": 1,
+      "sinergiaFolder": true,
+      "title": "Offerta"
+     },
+     {
+      "childCount": 1,
+      "entityName": "agreementFolder",
+      "folderCount": 0,
+      "id": "6b0706572b9f4e5a2a2c5ed5",
+      "itemCount": 1,
+      "sinergiaFolder": true,
+      "title": "Convenzione"
+     },
+     {
+      "childCount": 2,
+      "entityName": "precontractual",
+      "folderCount": 0,
+      "id": "6b06f96a2b9f4e5a2a2a7738",
+      "itemCount": 2,
+      "sinergiaFolder": true,
+      "title": "Precontrattuale"
+     }
+    ],
+    "truncated": false
+   },
+   "status": 200
+  },
+  "childrenWithCounts/6b085be32b9f4e5a2a3bd76c": {
+   "body": {
+    "children": [
+     {
+      "childCount": 1,
+      "entityName": "recruitment",
+      "folderCount": 1,
+      "id": "6b085be42b9f4e5a2a3bd770",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Selezione risorse"
+     },
+     {
+      "childCount": 0,
+      "entityName": "reporting",
+      "folderCount": 0,
+      "id": "6b085be32b9f4e5a2a3bd76d",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Rendicontazione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "offer",
+      "folderCount": 0,
+      "id": "6b085be42b9f4e5a2a3bd76f",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Offerta"
+     },
+     {
+      "childCount": 0,
+      "entityName": "purchasingFolder",
+      "folderCount": 0,
+      "id": "6b085be42b9f4e5a2a3bd773",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Acquisto"
+     },
+     {
+      "childCount": 0,
+      "entityName": "settlementPeriod",
+      "folderCount": 0,
+      "id": "6b085be52b9f4e5a2a3bd775",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Consuntivazione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "agreementFolder",
+      "folderCount": 0,
+      "id": "6b085be42b9f4e5a2a3bd771",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Convenzione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "contractualisationFolder",
+      "folderCount": 0,
+      "id": "6b085be52b9f4e5a2a3bd776",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Contrattualizzazione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "precontractual",
+      "folderCount": 0,
+      "id": "6b085be32b9f4e5a2a3bd76e",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Precontrattuale"
+     },
+     {
+      "childCount": 0,
+      "entityName": "missionsReimbursementFolder",
+      "folderCount": 0,
+      "id": "6b085be42b9f4e5a2a3bd774",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Missioni e rimborsi"
+     },
+     {
+      "childCount": 0,
+      "entityName": "outgoingInvoicesFolder",
+      "folderCount": 0,
+      "id": "6b085be42b9f4e5a2a3bd772",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Fattura attiva"
+     }
+    ],
+    "truncated": false
+   },
+   "status": 200
+  },
+  "childrenWithCounts/6b0941c32b9f4e5a2a3c9296": {
+   "body": {
+    "children": [
+     {
+      "childCount": 0,
+      "entityName": "recruitment",
+      "folderCount": 0,
+      "id": "6b0941c32b9f4e5a2a3c929a",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Selezione risorse"
+     },
+     {
+      "childCount": 0,
+      "entityName": "reporting",
+      "folderCount": 0,
+      "id": "6b0941c32b9f4e5a2a3c9297",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Rendicontazione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "offer",
+      "folderCount": 0,
+      "id": "6b0941c32b9f4e5a2a3c9299",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Offerta"
+     },
+     {
+      "childCount": 0,
+      "entityName": "purchasingFolder",
+      "folderCount": 0,
+      "id": "6b0941c42b9f4e5a2a3c929d",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Acquisto"
+     },
+     {
+      "childCount": 0,
+      "entityName": "settlementPeriod",
+      "folderCount": 0,
+      "id": "6b0941c42b9f4e5a2a3c929f",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Consuntivazione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "agreementFolder",
+      "folderCount": 0,
+      "id": "6b0941c42b9f4e5a2a3c929b",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Convenzione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "contractualisationFolder",
+      "folderCount": 0,
+      "id": "6b0941c42b9f4e5a2a3c92a0",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Contrattualizzazione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "precontractual",
+      "folderCount": 0,
+      "id": "6b0941c32b9f4e5a2a3c9298",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Precontrattuale"
+     },
+     {
+      "childCount": 0,
+      "entityName": "missionsReimbursementFolder",
+      "folderCount": 0,
+      "id": "6b0941c42b9f4e5a2a3c929e",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Missioni e rimborsi"
+     },
+     {
+      "childCount": 1,
+      "entityName": "outgoingInvoicesFolder",
+      "folderCount": 0,
+      "id": "6b0941c42b9f4e5a2a3c929c",
+      "itemCount": 1,
+      "sinergiaFolder": true,
+      "title": "Fattura attiva"
+     }
+    ],
+    "truncated": false
+   },
+   "status": 200
+  },
+  "childrenWithCounts/6b094a792b9f4e5a2a3c92a8": {
+   "body": {
+    "children": [
+     {
+      "childCount": 0,
+      "entityName": "recruitment",
+      "folderCount": 0,
+      "id": "6b094a792b9f4e5a2a3c92ac",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Selezione risorse"
+     },
+     {
+      "childCount": 0,
+      "entityName": "reporting",
+      "folderCount": 0,
+      "id": "6b094a792b9f4e5a2a3c92a9",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Rendicontazione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "offer",
+      "folderCount": 0,
+      "id": "6b094a792b9f4e5a2a3c92ab",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Offerta"
+     },
+     {
+      "childCount": 0,
+      "entityName": "purchasingFolder",
+      "folderCount": 0,
+      "id": "6b094a7a2b9f4e5a2a3c92af",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Acquisto"
+     },
+     {
+      "childCount": 0,
+      "entityName": "settlementPeriod",
+      "folderCount": 0,
+      "id": "6b094a7a2b9f4e5a2a3c92b1",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Consuntivazione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "agreementFolder",
+      "folderCount": 0,
+      "id": "6b094a7a2b9f4e5a2a3c92ad",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Convenzione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "contractualisationFolder",
+      "folderCount": 0,
+      "id": "6b094a7a2b9f4e5a2a3c92b2",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Contrattualizzazione"
+     },
+     {
+      "childCount": 0,
+      "entityName": "precontractual",
+      "folderCount": 0,
+      "id": "6b094a792b9f4e5a2a3c92aa",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Precontrattuale"
+     },
+     {
+      "childCount": 0,
+      "entityName": "missionsReimbursementFolder",
+      "folderCount": 0,
+      "id": "6b094a7a2b9f4e5a2a3c92b0",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Missioni e rimborsi"
+     },
+     {
+      "childCount": 0,
+      "entityName": "outgoingInvoicesFolder",
+      "folderCount": 0,
+      "id": "6b094a7a2b9f4e5a2a3c92ae",
+      "itemCount": 0,
+      "sinergiaFolder": true,
+      "title": "Fattura attiva"
+     }
+    ],
+    "truncated": false
+   },
+   "status": 200
+  },
+  "creationOptions/6ac75af8980959629e359a00": {
+   "body": [],
+   "status": 200
+  },
+  "creationOptions/6b06f70c2b9f4e5a2a2a3cf9": {
+   "body": [
+    {
+     "entityName": "reporting",
+     "labelEN": "Reports",
+     "labelIT": "Rendicontazioni",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "precontractual",
+     "labelEN": "Pre-contractual",
+     "labelIT": "Precontrattuale",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "offer",
+     "labelEN": "Offer",
+     "labelIT": "Offerta",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "recruitment",
+     "labelEN": "Recruitment",
+     "labelIT": "Selezione risorse",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "agreementFolder",
+     "labelEN": "Agreement Folder",
+     "labelIT": "Cartella Convenzione",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "outgoingInvoicesFolder",
+     "labelEN": "Outgoing Invoices Folder",
+     "labelIT": "Cartella Fatturazione Attiva",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "purchasingFolder",
+     "labelEN": "Purchasing Folder",
+     "labelIT": "Cartella Acquisto",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "missionsReimbursementFolder",
+     "labelEN": "Missions Reimbursement Folder",
+     "labelIT": "Cartella Missioni e rimborsi",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "settlementPeriod",
+     "labelEN": "Settlement Period",
+     "labelIT": "Consuntivazione",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "contractualisationFolder",
+     "labelEN": "Contractualisation Folder",
+     "labelIT": "Cartella Contrattualizzazione",
+     "sinergiaFolder": true
+    }
+   ],
+   "status": 200
+  },
+  "creationOptions/6b085be32b9f4e5a2a3bd76c": {
+   "body": [
+    {
+     "entityName": "reporting",
+     "labelEN": "Reports",
+     "labelIT": "Rendicontazioni",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "precontractual",
+     "labelEN": "Pre-contractual",
+     "labelIT": "Precontrattuale",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "offer",
+     "labelEN": "Offer",
+     "labelIT": "Offerta",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "recruitment",
+     "labelEN": "Recruitment",
+     "labelIT": "Selezione risorse",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "agreementFolder",
+     "labelEN": "Agreement Folder",
+     "labelIT": "Cartella Convenzione",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "outgoingInvoicesFolder",
+     "labelEN": "Outgoing Invoices Folder",
+     "labelIT": "Cartella Fatturazione Attiva",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "purchasingFolder",
+     "labelEN": "Purchasing Folder",
+     "labelIT": "Cartella Acquisto",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "missionsReimbursementFolder",
+     "labelEN": "Missions Reimbursement Folder",
+     "labelIT": "Cartella Missioni e rimborsi",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "settlementPeriod",
+     "labelEN": "Settlement Period",
+     "labelIT": "Consuntivazione",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "contractualisationFolder",
+     "labelEN": "Contractualisation Folder",
+     "labelIT": "Cartella Contrattualizzazione",
+     "sinergiaFolder": true
+    }
+   ],
+   "status": 200
+  },
+  "creationOptions/6b0941c32b9f4e5a2a3c9296": {
+   "body": [
+    {
+     "entityName": "reporting",
+     "labelEN": "Reports",
+     "labelIT": "Rendicontazioni",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "precontractual",
+     "labelEN": "Pre-contractual",
+     "labelIT": "Precontrattuale",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "offer",
+     "labelEN": "Offer",
+     "labelIT": "Offerta",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "recruitment",
+     "labelEN": "Recruitment",
+     "labelIT": "Selezione risorse",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "agreementFolder",
+     "labelEN": "Agreement Folder",
+     "labelIT": "Cartella Convenzione",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "outgoingInvoicesFolder",
+     "labelEN": "Outgoing Invoices Folder",
+     "labelIT": "Cartella Fatturazione Attiva",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "purchasingFolder",
+     "labelEN": "Purchasing Folder",
+     "labelIT": "Cartella Acquisto",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "missionsReimbursementFolder",
+     "labelEN": "Missions Reimbursement Folder",
+     "labelIT": "Cartella Missioni e rimborsi",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "settlementPeriod",
+     "labelEN": "Settlement Period",
+     "labelIT": "Consuntivazione",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "contractualisationFolder",
+     "labelEN": "Contractualisation Folder",
+     "labelIT": "Cartella Contrattualizzazione",
+     "sinergiaFolder": true
+    }
+   ],
+   "status": 200
+  },
+  "creationOptions/6b094a792b9f4e5a2a3c92a8": {
+   "body": [
+    {
+     "entityName": "reporting",
+     "labelEN": "Reports",
+     "labelIT": "Rendicontazioni",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "precontractual",
+     "labelEN": "Pre-contractual",
+     "labelIT": "Precontrattuale",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "offer",
+     "labelEN": "Offer",
+     "labelIT": "Offerta",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "recruitment",
+     "labelEN": "Recruitment",
+     "labelIT": "Selezione risorse",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "agreementFolder",
+     "labelEN": "Agreement Folder",
+     "labelIT": "Cartella Convenzione",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "outgoingInvoicesFolder",
+     "labelEN": "Outgoing Invoices Folder",
+     "labelIT": "Cartella Fatturazione Attiva",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "purchasingFolder",
+     "labelEN": "Purchasing Folder",
+     "labelIT": "Cartella Acquisto",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "missionsReimbursementFolder",
+     "labelEN": "Missions Reimbursement Folder",
+     "labelIT": "Cartella Missioni e rimborsi",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "settlementPeriod",
+     "labelEN": "Settlement Period",
+     "labelIT": "Consuntivazione",
+     "sinergiaFolder": true
+    },
+    {
+     "entityName": "contractualisationFolder",
+     "labelEN": "Contractualisation Folder",
+     "labelIT": "Cartella Contrattualizzazione",
+     "sinergiaFolder": true
+    }
+   ],
+   "status": 200
+  },
+  "rootsAll": {
+   "roots": [
+    {
+     "childCount": 0,
+     "entityName": "protocolFolder",
+     "folderCount": 0,
+     "id": "6ad74769d0c364289b6d5d10",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "Protocollo Interno"
+    },
+    {
+     "childCount": 0,
+     "entityName": "protocolFolder",
+     "folderCount": 0,
+     "id": "6ad74777d0c364289b6d5d11",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "Protocollo Uscita"
+    },
+    {
+     "childCount": 0,
+     "entityName": "protocolFolder",
+     "folderCount": 0,
+     "id": "6ad74783d0c364289b6d5d12",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "Protocollo Ingresso"
+    },
+    {
+     "childCount": 0,
+     "entityName": "communication",
+     "folderCount": 0,
+     "id": "6ad749b3d0c364289b6d6bbc",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "Email"
+    },
+    {
+     "childCount": 0,
+     "entityName": "communication",
+     "folderCount": 0,
+     "id": "6ad749bcd0c364289b6d6bbd",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "Pec"
+    },
+    {
+     "childCount": 4,
+     "entityName": "registry",
+     "folderCount": 4,
+     "id": "6ac75af8980959629e359a00",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "Anagrafica esterna"
+    },
+    {
+     "childCount": 1,
+     "entityName": "project",
+     "folderCount": 1,
+     "id": "6ad77a87d0c364289b6d97f4",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "2345654321"
+    },
+    {
+     "childCount": 0,
+     "entityName": "project",
+     "folderCount": 0,
+     "id": "6afc73753912001b5cec2f2c",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "trew"
+    },
+    {
+     "childCount": 0,
+     "entityName": "project",
+     "folderCount": 0,
+     "id": "6afc74393912001b5cec324b",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "2345tyhg"
+    },
+    {
+     "childCount": 4,
+     "entityName": "project",
+     "folderCount": 4,
+     "id": "6b06f70c2b9f4e5a2a2a3cf9",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "134 - Progetto 1"
+    },
+    {
+     "childCount": 0,
+     "entityName": "project",
+     "folderCount": 0,
+     "id": "6b08569d2b9f4e5a2a3bd751",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "EFER453EE - Progetto 2"
+    },
+    {
+     "childCount": 0,
+     "entityName": "project",
+     "folderCount": 0,
+     "id": "6b0857242b9f4e5a2a3bd753",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "254321 - Progetto 2"
+    },
+    {
+     "childCount": 0,
+     "entityName": "project",
+     "folderCount": 0,
+     "id": "6b0857a12b9f4e5a2a3bd75f",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "54321 - Progetto 2"
+    },
+    {
+     "childCount": 10,
+     "entityName": "project",
+     "folderCount": 10,
+     "id": "6b085be32b9f4e5a2a3bd76c",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "23456 - Progetto 3"
+    },
+    {
+     "childCount": 10,
+     "entityName": "project",
+     "folderCount": 10,
+     "id": "6b0941c32b9f4e5a2a3c9296",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "ACT-203 - Progetto Raquel"
+    },
+    {
+     "childCount": 10,
+     "entityName": "project",
+     "folderCount": 10,
+     "id": "6b094a792b9f4e5a2a3c92a8",
+     "itemCount": 0,
+     "sinergiaFolder": true,
+     "title": "DEP-569 - hsfjdfshfdslds"
+    }
+   ],
+   "truncated": false,
+   "truncatedEntities": []
+  }
+ },
+ "timings": {
+  "breadcrumb/6ac75af8980959629e359a00": 0.3057823249982903,
+  "breadcrumb/6b06f70c2b9f4e5a2a2a3cf9": 0.22024317899922607,
+  "breadcrumb/6b085be32b9f4e5a2a3bd76c": 0.21025806800025748,
+  "breadcrumb/6b0941c32b9f4e5a2a3c9296": 0.21128381400194485,
+  "breadcrumb/6b094a792b9f4e5a2a3c92a8": 0.24635694800235797,
+  "childrenWithCounts/6ac75af8980959629e359a00": 1.1756494360015495,
+  "childrenWithCounts/6b06f70c2b9f4e5a2a2a3cf9": 0.6372396910010139,
+  "childrenWithCounts/6b085be32b9f4e5a2a3bd76c": 0.4512772460002452,
+  "childrenWithCounts/6b0941c32b9f4e5a2a3c9296": 0.45532024799467763,
+  "childrenWithCounts/6b094a792b9f4e5a2a3c92a8": 0.39380423700640677,
+  "creationOptions/6ac75af8980959629e359a00": 0.38684068500151625,
+  "creationOptions/6b06f70c2b9f4e5a2a2a3cf9": 0.2466158600000199,
+  "creationOptions/6b085be32b9f4e5a2a3bd76c": 0.2239947790003498,
+  "creationOptions/6b0941c32b9f4e5a2a3c9296": 0.22678419799922267,
+  "creationOptions/6b094a792b9f4e5a2a3c92a8": 0.23966021699743578,
+  "rootsAll": 1.1662477819991182
+ }
+}

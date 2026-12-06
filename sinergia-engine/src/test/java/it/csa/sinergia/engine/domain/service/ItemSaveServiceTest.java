@@ -68,6 +68,34 @@ class ItemSaveServiceTest {
     }
 
     @Test
+    void new_item_cannot_be_created_with_server_owned_folder_links() {
+        ItemDTO dto = new ItemDTO();
+        dto.setData(new LinkedHashMap<>(Map.of("entityName", ENTITY_NAME)));
+        dto.setSinergiaLinkedFolderIds(List.of(new ObjectId()));
+        Item item = new Item(dto);
+        item.setContexVariable(TENANT_ID, null, null, Map.of("currentUser", "mockUser"));
+
+        service.save(resolvedEntity(ENTITY_NAME), item);
+
+        assertThat(savedDocument().getSinergiaLinkedFolderIds()).isEmpty();
+    }
+
+    @Test
+    void updating_an_item_preserves_server_owned_folder_links() {
+        ObjectId id = new ObjectId();
+        ObjectId linkedFolder = new ObjectId();
+        ItemDocument persisted = new ItemDocument();
+        persisted.setId(id);
+        persisted.setSinergiaLinkedFolderIds(List.of(linkedFolder));
+        when(mongoDbOutputPort.findByIdNotDeleted(eq(id), eq(TENANT_ID), eq(COLLECTION_NAME), eq(ItemDocument.class)))
+                .thenReturn(Optional.of(persisted));
+
+        service.save(resolvedEntity(ENTITY_NAME), item(new LinkedHashMap<>(Map.of("itemId", id.toHexString()))));
+
+        assertThat(savedDocument().getSinergiaLinkedFolderIds()).containsExactly(linkedFolder);
+    }
+
+    @Test
     void updating_an_item_removes_forged_and_old_virtual_folders_values() {
         ObjectId id = new ObjectId();
         ItemDocument persisted = new ItemDocument();

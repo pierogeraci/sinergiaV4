@@ -1,0 +1,19 @@
+{
+  "archive": "generated-artifacts/rocky-aggiornamento-20261203/sinergia-rocky-aggiornamento.zip",
+  "url": "https://88021b77-4203-42d1-8cc5-c8b03eb07550-00-2v5hq9i6gw0kw.kira.replit.dev/_downloads/319e76903b3e4e4b9f2810585d494231/sinergia-rocky-aggiornamento.zip",
+  "checksumUrl": "https://88021b77-4203-42d1-8cc5-c8b03eb07550-00-2v5hq9i6gw0kw.kira.replit.dev/_downloads/319e76903b3e4e4b9f2810585d494231/sinergia-rocky-aggiornamento.zip.sha256",
+  "bytes": 616566079,
+  "sha256": "2d0f9e601c6b52ce55802cc7f2f5677eb80c022d8e77a797eb9fe2dee64cec3e",
+  "javaArtifacts": 12,
+  "ui": [
+    "admin",
+    "client",
+    "client-doc"
+  ],
+  "schemaMigrations": [
+    "20261010-expand-entity-date-pattern",
+    "20261107-add-entity-open-property"
+  ],
+  "fullPublicDownloadVerified": true,
+  "rockyServerUpdated": false
+}

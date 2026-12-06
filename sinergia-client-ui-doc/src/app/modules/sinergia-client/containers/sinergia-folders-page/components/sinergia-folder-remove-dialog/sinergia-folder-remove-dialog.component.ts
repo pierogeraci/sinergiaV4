@@ -8,17 +8,20 @@ import {takeUntil} from 'rxjs/operators';
 import {SinergiaClientHttpService} from '../../../../services';
 
 // models
-import {IFolderMutationError, IFolderNode} from '../../sinergia-folders.models';
+import {FolderPlacement, IFolderMutationError, IFolderNode} from '../../sinergia-folders.models';
 
 export interface IFolderRemoveDialogData {
   folder: IFolderNode;
   item: IFolderNode;
   typeLabel: string;
+  /** Come il documento sta nella cartella: principale oppure collegamento. */
+  placement: FolderPlacement;
 }
 
 /**
- * Conferma di «Togli dalla cartella»: il documento non viene cancellato, resta senza cartella.
- * Lo spostamento parte solo se il documento è ancora nella cartella mostrata.
+ * Conferma di «Togli dalla cartella»: il documento non viene cancellato. Se la cartella è la
+ * principale resta senza cartella principale; se è un collegamento si toglie solo il collegamento.
+ * Il server esegue solo se la situazione è ancora quella mostrata.
  */
 @Component({
   selector: 'sinergia-folder-remove-dialog',
@@ -44,7 +47,7 @@ export class SinergiaFolderRemoveDialogComponent implements OnDestroy {
     }
     this.saving = true;
     this.saveError = null;
-    this._zClientHttpSrv.moveHierarchyItem(this.data.item.id, this.data.item.entityName, undefined, this.data.folder.id)
+    this._zClientHttpSrv.removeFromHierarchyFolder(this.data.item.id, this.data.item.entityName, this.data.folder.id, this.data.placement)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => this._dialogRef.close(true),
@@ -55,6 +58,10 @@ export class SinergiaFolderRemoveDialogComponent implements OnDestroy {
             : this._translate.instant('sinergia-client.folders.remove.error');
         }
       });
+  }
+
+  isLink(): boolean {
+    return this.data.placement === 'LINK';
   }
 
   close(): void {

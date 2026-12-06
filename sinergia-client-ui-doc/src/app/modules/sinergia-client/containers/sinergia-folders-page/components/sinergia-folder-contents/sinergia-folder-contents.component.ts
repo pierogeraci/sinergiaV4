@@ -5,6 +5,7 @@ import {SinergiaLocaleService} from '../../../../../../services/sinergia-locale.
 
 // models
 import {
+  folderPlacementOf,
   IFolderActionItem,
   IFolderCommonActionRequest,
   IFolderContentItem,
@@ -33,6 +34,8 @@ export interface IFolderItemGroup {
 })
 export class SinergiaFolderContentsComponent implements OnChanges {
 
+  /** Cartella aperta: serve a riconoscere le righe che vi sono solo collegate. */
+  @Input() folderId: string | null = null;
   /** Figli diretti della cartella; null finché non sono letti. */
   @Input() children: IFolderNode[] | null = null;
   @Input() loading = false;
@@ -398,6 +401,12 @@ export class SinergiaFolderContentsComponent implements OnChanges {
   /** «Togli» solo con il permesso esplicito sul tipo; il server lo ricontrolla. */
   canRemove(item: IFolderNode): boolean {
     return !!this.removableTypes?.includes(item.entityName);
+  }
+
+  /** La riga è nella cartella come collegamento: la sua cartella principale è un'altra. */
+  isLinked(item: IFolderNode): boolean {
+    const full = this.fullItems?.[item.id];
+    return !!this.folderId && !!full && folderPlacementOf(full, this.folderId) === 'LINK';
   }
 
   /** Conteggio mostrato solo se noto. */

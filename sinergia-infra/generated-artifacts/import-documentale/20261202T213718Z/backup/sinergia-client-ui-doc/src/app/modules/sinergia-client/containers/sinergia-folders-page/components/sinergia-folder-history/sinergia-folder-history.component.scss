@@ -1,0 +1,103 @@
+:host {
+  display: block;
+}
+
+.fh-tools {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 0 8px;
+  color: #6b7c90;
+  font-size: 12px;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    cursor: pointer;
+  }
+}
+
+.fh-table-wrap {
+  overflow-x: auto;
+}
+
+.fh-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: #f9fafb;
+    color: #6b7280;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  td {
+    color: #374151;
+    overflow-wrap: anywhere;
+  }
+
+  tbody tr:hover {
+    background: #f7fafd;
+  }
+}
+
+.fh-date {
+  min-width: 155px;
+  white-space: nowrap;
+  color: #6b7280 !important;
+}
+
+.fh-activity {
+  min-width: 150px;
+  font-weight: 600;
+}
+
+.fh-description {
+  min-width: 180px;
+  white-space: pre-line;
+}
+
+.fh-message,
+.fh-state {
+  margin: 0;
+  padding: 14px 4px;
+  color: #6b7280;
+}
+
+.fh-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.fh-message--error {
+  color: #b42318;
+}
+
+.fh-retry {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #005aa9;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 650px) {
+  .fh-table {
+    min-width: 620px;
+  }
+}

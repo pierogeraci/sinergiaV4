@@ -58,4 +58,10 @@ class ApiSinergiaSDKProxyTest {
         }
         return args;
     }
+
+    @org.junit.jupiter.api.Test
+    void folder_link_methods_stay_disabled_in_api_mode() {
+        org.assertj.core.api.Assertions.assertThat(ApiSinergiaSDKProxy.API_METHODS)
+                .doesNotContain("linkItemToFolder", "unlinkItemFromFolder", "getLinkedFolders");
+    }
 }

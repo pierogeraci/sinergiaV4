@@ -47,7 +47,7 @@ class ApiRuleServiceTest {
         sdkUseCase = mock(SinergiaSDKUseCase.class);
         itemSave = mock(ItemSaveUseCase.class);
         service = new ApiRuleService(rules, new JaninoCodeEngine(new SinergiaSDKImpl(sdkUseCase, itemSave,
-                mock(FileUseCase.class), mock(NoteAndAttachmentUseCase.class), mock(SinergiaEntityUseCase.class))), intake);
+                mock(FileUseCase.class), mock(NoteAndAttachmentUseCase.class), mock(SinergiaEntityUseCase.class), mock(it.csa.sinergia.engine.application.inputport.ItemHierarchyMoveUseCase.class), mock(it.csa.sinergia.engine.application.inputport.ItemUseCase.class))), intake);
     }
 
     private void rule(String name, Rule.ZoonRuleUsage usage, String code) {

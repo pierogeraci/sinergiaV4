@@ -97,6 +97,8 @@ public class EntityInstancesService implements EntityInstancesUseCase {
             deleted++;
             abortActiveProcess(snapshot, tenantId);
         }
+        // Le cartelle rimosse non devono restare fra i collegamenti di item di altre entità.
+        itemHierarchyMoveUseCase.removeLinksToDeletedFolders(targets.keySet(), tenantId);
         log.info("Entity {}: cancellati {} item (istanze e discendenti)", entityId, deleted);
         return deleted;
     }

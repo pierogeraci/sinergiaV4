@@ -79,6 +79,14 @@ public interface MongoDbOutputPort<T> {
 
     UpdateResult removeIdFromField(ObjectId id, ObjectId oldId, String fieldName, String databaseName, String collectionName, String username);
 
+    /**
+     * Toglie gli id indicati dal campo lista di tutti i documenti della collection che li
+     * contengono, con un solo aggiornamento multiplo. Nessun filtro di accesso né di stato.
+     *
+     * @return numero di documenti modificati
+     */
+    long removeIdsFromFieldInAllDocuments(java.util.Collection<ObjectId> ids, String fieldName, String databaseName, String collectionName);
+
     UpdateResult replaceFieldValue(ObjectId id, String fieldName, ObjectId oldId, ObjectId newId, String databaseName, String collectionName, String username);
 
     Optional<List<T>> findAllIdsByChildId(ObjectId childId, String fieldName, String databaseName, String collectionName, Class<T> entityClass);

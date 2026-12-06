@@ -1,0 +1,27 @@
+<div class="fd" (keydown.escape)="close()">
+  <h2 mat-dialog-title class="fd__title">
+    <mat-icon aria-hidden="true">link_off</mat-icon>
+    {{ 'sinergia-client.folders.remove.title' | translate }}
+  </h2>
+
+  <mat-dialog-content class="fd__body">
+    <dl class="fd__summary">
+      <dt>{{ 'sinergia-client.folders.doc' | translate }}</dt>
+      <dd>{{ data.item.title || ('sinergia-client.folders.untitled' | translate) }} <span class="fd__type">{{ data.typeLabel }}</span></dd>
+      <dt>{{ 'sinergia-client.folders.folder' | translate }}</dt>
+      <dd>{{ data.folder.title }}</dd>
+    </dl>
+    <p class="fd__note fd__note--warn">
+      {{ 'sinergia-client.folders.remove.note-1' | translate }} <b>{{ 'sinergia-client.folders.remove.note-2' | translate }}</b>{{ 'sinergia-client.folders.remove.note-3' | translate }}
+    </p>
+    <p *ngIf="saveError" class="fd__state fd__state--error" role="alert">{{ saveError }}</p>
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="fd__actions">
+    <button type="button" class="fd__btn" cdkFocusInitial [disabled]="saving" (click)="close()">{{ 'sinergia-client.folders.cancel' | translate }}</button>
+    <button type="button" class="fd__btn fd__btn--primary" [disabled]="saving" (click)="confirm()">
+      <mat-spinner *ngIf="saving" [diameter]="14"></mat-spinner>
+      {{ 'sinergia-client.folders.remove.title' | translate }}
+    </button>
+  </mat-dialog-actions>
+</div>

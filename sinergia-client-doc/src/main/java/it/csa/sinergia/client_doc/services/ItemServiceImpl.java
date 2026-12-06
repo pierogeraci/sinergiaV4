@@ -828,6 +828,97 @@ public class ItemServiceImpl implements ItemService {
                 null, requestHeaders, null, queryParams, Object.class);
     }
 
+    @Override
+    public Object linkHierarchyItem(String itemId, String folderId) {
+        requireLinkIds(itemId, folderId);
+        return restTemplate.postForObject(ConstantsUrl.Core.HIERARCHY_ITEM_LINKS.replace("{itemId}", itemId),
+                null, new HttpHeaders(), null, folderQuery(folderId), Object.class);
+    }
+
+    @Override
+    public Object unlinkHierarchyItem(String itemId, String folderId) {
+        requireLinkIds(itemId, folderId);
+        return restTemplate.deleteForObject(ConstantsUrl.Core.HIERARCHY_ITEM_LINKS.replace("{itemId}", itemId),
+                new HttpHeaders(), null, folderQuery(folderId), Object.class);
+    }
+
+    @Override
+    public Object getHierarchyLinkedFolders(String itemId) {
+        requireObjectId(itemId, "itemId");
+        return restTemplate.getForObject(ConstantsUrl.Core.GET_HIERARCHY_LINKED_FOLDERS.replace("{itemId}", itemId),
+                new HttpHeaders(), null, java.util.Collections.emptyMap(), Object.class);
+    }
+
+    static final String REMOVED = "removed";
+    static final String REMOVED_PRIMARY = "PRIMARY";
+    static final String REMOVED_LINK = "LINK";
+
+    @Override
+    public Object removeFromHierarchyFolder(String itemId, String folderId, String collectionName, String expected) {
+        requireLinkIds(itemId, folderId);
+        if (expected != null && !REMOVED_PRIMARY.equals(expected) && !REMOVED_LINK.equals(expected)) {
+            throw new BadRequestException("expected must be PRIMARY or LINK");
+        }
+        if (collectionName == null || collectionName.isBlank()) {
+            throw new BadRequestException("collectionName is required");
+        }
+        // Lettura con le autorizzazioni del profilo: chi non vede l'item non lo può togliere.
+        String primary = currentParentId(getItemById(itemId, collectionName));
+        Map<String, Object> response = new LinkedHashMap<>();
+        // L'utente ha confermato un effetto preciso: se nel frattempo il documento è diventato
+        // principale (o collegato) in questa cartella, l'effetto sarebbe un altro.
+        if (expected != null && REMOVED_PRIMARY.equals(expected) != folderId.equals(primary)) {
+            throw new ConflictException("The item placement in this folder has changed");
+        }
+        if (folderId.equals(primary)) {
+            // Collocazione principale: l'item va alla radice, gli altri collegamenti restano.
+            HttpHeaders requestHeaders = new HttpHeaders();
+            requestHeaders.set(ConstantsParameters.COLLECTION_NAME, collectionName);
+            restTemplate.postForObject(ConstantsUrl.Core.MOVE_HIERARCHY_ITEM.replace("{itemId}", itemId),
+                    null, requestHeaders, null, new LinkedHashMap<>(), Object.class);
+            response.put(REMOVED, REMOVED_PRIMARY);
+            return response;
+        }
+        // Lo scollegamento del motore è idempotente: senza questo controllo «Togli» risponderebbe
+        // con successo anche per un item che nella cartella non c'è più.
+        if (!linkedFolderIds(getHierarchyLinkedFolders(itemId)).contains(folderId)) {
+            throw new ConflictException("The item is no longer in this folder");
+        }
+        unlinkHierarchyItem(itemId, folderId);
+        response.put(REMOVED, REMOVED_LINK);
+        return response;
+    }
+
+    private static void requireLinkIds(String itemId, String folderId) {
+        requireObjectId(itemId, "itemId");
+        requireObjectId(folderId, "folderId");
+        if (folderId.equals(itemId)) {
+            throw new BadRequestException("An item cannot be linked to itself");
+        }
+    }
+
+    private static Map<String, Object> folderQuery(String folderId) {
+        Map<String, Object> queryParams = new LinkedHashMap<>();
+        queryParams.put("folderId", folderId);
+        return queryParams;
+    }
+
+    /** Id delle cartelle collegate restituite dal core. Forma inattesa = errore. */
+    static List<String> linkedFolderIds(Object folders) {
+        if (!(folders instanceof List<?>)) {
+            throw new IllegalStateException("Invalid linked folders response");
+        }
+        List<String> ids = new ArrayList<>();
+        for (Object folder : (List<?>) folders) {
+            Object id = folder instanceof Map<?, ?> ? ((Map<?, ?>) folder).get("id") : null;
+            if (!(id instanceof String) || !((String) id).matches("[0-9a-fA-F]{24}")) {
+                throw new IllegalStateException("Invalid linked folder");
+            }
+            ids.add((String) id);
+        }
+        return ids;
+    }
+
     /** Cartella attuale dell'item letto; null se è alla radice. Forma inattesa = errore. */
     static String currentParentId(Object item) {
         if (!(item instanceof Map<?, ?>)) {
@@ -854,8 +945,34 @@ public class ItemServiceImpl implements ItemService {
         // Tipi ammessi nella cartella e aggiungibili dal profilo, calcolati dal motore; lo
         // spostamento li ricontrolla comunque. Qui solo le istanze non cartella (documenti).
         List<String> types = insertableTypes(getHierarchyCreationOptions(parentId));
-        List<RootsRead> reads = requestScopedExecutor.mapAll(types, entityName ->
-                readRoots(page -> searchInsertPage(entityName, query, page), INSERT_SEARCH_MAX_PAGES));
+        // Per ogni tipo due letture in parallelo: i candidati e, con gli stessi criteri, quelli
+        // già nella cartella (collocazione principale o collegamento). I collegamenti non sono
+        // esposti sull'item, quindi «già presente» si chiede al motore con l'ambito cartella.
+        List<String> lookups = new ArrayList<>();
+        for (String type : types) {
+            lookups.add(type);
+            lookups.add(type);
+        }
+        List<Integer> positions = new ArrayList<>();
+        for (int i = 0; i < lookups.size(); i++) {
+            positions.add(i);
+        }
+        List<RootsRead> all = requestScopedExecutor.mapAll(positions, position -> {
+            String entityName = lookups.get(position);
+            String scope = position % 2 == 0 ? null : parentId;
+            return readRoots(page -> searchInsertPage(entityName, query, page, scope), INSERT_SEARCH_MAX_PAGES);
+        });
+        List<RootsRead> reads = new ArrayList<>();
+        java.util.Set<String> alreadyPresent = new java.util.HashSet<>();
+        for (int i = 0; i < all.size(); i++) {
+            if (i % 2 == 0) {
+                reads.add(all.get(i));
+            } else {
+                for (Object item : all.get(i).nodes) {
+                    alreadyPresent.add(folderHit(item).id);
+                }
+            }
+        }
         boolean truncated = false;
         Map<String, Object> results = new LinkedHashMap<>();
         for (int i = 0; i < reads.size(); i++) {
@@ -864,7 +981,8 @@ public class ItemServiceImpl implements ItemService {
                 FolderHit hit = folderHit(item);
                 Map<?, ?> entry = (Map<?, ?>) item;
                 String currentParent = currentParentId(entry);
-                if (hit.id.equals(parentId) || parentId.equals(currentParent) || results.containsKey(hit.id)) {
+                if (hit.id.equals(parentId) || parentId.equals(currentParent) || alreadyPresent.contains(hit.id)
+                        || results.containsKey(hit.id)) {
                     continue;
                 }
                 if (results.size() == INSERT_SEARCH_MAX_RESULTS) {
@@ -909,11 +1027,33 @@ public class ItemServiceImpl implements ItemService {
         return names;
     }
 
-    private Object searchInsertPage(String entityName, String query, int page) {
+    private Object searchInsertPage(String entityName, String query, int page, String presentInFolderId) {
         HttpHeaders headers = new HttpHeaders();
         headers.set(ConstantsParameters.COLLECTION_NAME, entityName);
-        return restTemplate.postForObject(ConstantsUrl.Core.POST_QUERY,
-                insertSearchCriteria(entityName, query, page), headers, Object.class);
+        Map<String, Object> criteria = presentInFolderId == null
+                ? insertSearchCriteria(entityName, query, page)
+                : insertPresentCriteria(entityName, query, page, presentInFolderId);
+        return restTemplate.postForObject(ConstantsUrl.Core.POST_QUERY, criteria, headers, Object.class);
+    }
+
+    /**
+     * Stessi criteri dei candidati, ristretti agli item già nella cartella: l'ambito cartella del
+     * motore (obbligatorio, senza sottocartelle) comprende collocazione principale e collegamenti.
+     */
+    static Map<String, Object> insertPresentCriteria(String entityName, String query, int page, String folderId) {
+        Map<String, Object> scopeValue = new LinkedHashMap<>();
+        scopeValue.put("folderIds", List.of(folderId));
+        scopeValue.put("includeSubfolders", false);
+        Map<String, Object> scope = new LinkedHashMap<>();
+        scope.put("fieldName", "sinergiaFolderScope");
+        scope.put("operationType", "EQ");
+        scope.put("logicalCondition", "AND_MANDATORY");
+        scope.put("value", scopeValue);
+        Map<String, Object> search = insertSearchCriteria(entityName, query, page);
+        List<Object> filters = new ArrayList<>((List<?>) search.get("filters"));
+        filters.add(scope);
+        search.put("filters", filters);
+        return search;
     }
 
     /** Modalità dedicata: testi, numeri, date e rappresentazioni dei riferimenti ricercabili. */
@@ -953,12 +1093,9 @@ public class ItemServiceImpl implements ItemService {
         }
         // Azione scelta fra quelle che il core ha già autorizzato per questo profilo sull'item.
         String actionName = singleDeleteAction(item);
-        // Conteggio filtrato per ACE: serve a dare un messaggio chiaro. La garanzia vera è il
-        // controllo del motore, che rifiuta la cancellazione se esiste anche un solo figlio,
-        // visibile o no.
-        if (sumContentTypeCounts(getHierarchyContentTypes(itemId)) > 0) {
-            throw new ConflictException("The folder is not empty");
-        }
+        // Nessun controllo sui conteggi: includono i documenti solo collegati, che non bloccano la
+        // cancellazione (il motore li stacca da sé). Il rifiuto per figli principali, visibili o no,
+        // è del motore.
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.set(ConstantsParameters.ACTION_NAME, actionName);
         requestHeaders.set(ConstantsParameters.CONTAINER_JCRUUID, containerIdOf(item));

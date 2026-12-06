@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "checks": {
+    "admin:anonymous": {
+      "status": 401,
+      "no_node_details": true
+    },
+    "admin:forged_headers": {
+      "status": 401,
+      "no_node_details": true
+    },
+    "admin:invalid_token": {
+      "status": 401,
+      "no_node_details": true
+    },
+    "admin:authenticated_missing_item": {
+      "status": 404,
+      "no_node_details": true
+    },
+    "admin:foreign_tenant": {
+      "status": 403,
+      "no_node_details": true
+    },
+    "admin:unowned_profile": {
+      "status": 403,
+      "no_node_details": true
+    },
+    "documentale:anonymous": {
+      "status": 401,
+      "no_node_details": true
+    },
+    "documentale:forged_headers": {
+      "status": 401,
+      "no_node_details": true
+    },
+    "documentale:invalid_token": {
+      "status": 401,
+      "no_node_details": true
+    },
+    "documentale:authenticated_missing_item": {
+      "status": 404,
+      "no_node_details": true
+    },
+    "documentale:foreign_tenant": {
+      "status": 403,
+      "no_node_details": true
+    },
+    "documentale:unowned_profile": {
+      "status": 403,
+      "no_node_details": true
+    }
+  }
+}

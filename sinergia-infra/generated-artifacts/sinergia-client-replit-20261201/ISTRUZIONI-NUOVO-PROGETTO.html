@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sinergia Client — ZIP e importazione Replit</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#183247;background:#edf3f6;line-height:1.6}
+body{max-width:940px;margin:32px auto;padding:0 20px 48px}
+main{background:white;border:1px solid #d9e3ea;border-radius:16px;padding:32px}
+h1,h2{line-height:1.25;color:#23445c}h1{font-size:30px}h2{margin-top:30px;font-size:22px}
+a{color:#175f8e}.button{display:inline-block;background:#23445c;color:white;padding:12px 20px;border-radius:7px;text-decoration:none;font-weight:650}
+pre{background:#f2f6f8;padding:18px;border:1px solid #d9e3ea;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:13px}
+code{font-family:ui-monospace,monospace}.warning{padding:14px 18px;background:#fff6dd;border-left:4px solid #b88d1b}
+.muted{color:#536977;font-size:14px}
+</style>
+<main>
+<h1>Sinergia Client: progetto Replit separato</h1>
+<p>Un solo ZIP completo da <strong>2,28 GB</strong>, non suddiviso in parti.</p>
+<p><a class="button" href="https://88021b77-4203-42d1-8cc5-c8b03eb07550-00-2v5hq9i6gw0kw.kira.replit.dev/_downloads/e1ba7f2cdb5e253508e5ddf99e03fb36/sinergia-client-workspace.zip">Scarica lo ZIP completo</a>
+&nbsp; <a href="https://88021b77-4203-42d1-8cc5-c8b03eb07550-00-2v5hq9i6gw0kw.kira.replit.dev/_downloads/e1ba7f2cdb5e253508e5ddf99e03fb36/sinergia-client-workspace.zip.sha256">Checksum SHA256</a></p>
+<p class="muted">Collegamento temporaneo: il progetto sorgente deve rimanere attivo durante il download. Conservare privatamente lo ZIP e la chiave separatamente. Il progetto nuovo non è stato creato automaticamente nel tuo account.</p>
+<h2>Contenuto</h2>
+<ul>
+<li>Sorgenti di <code>sinergia-client-ui-doc</code>, <code>sinergia-client-doc</code>, <code>sinergia-client-ui</code>, <code>sinergia-client</code> e <code>sinergia-client-api</code>.</li>
+<li>Gli altri servizi e le librerie condivise solo come binari; Admin UI compilata, senza i suoi sorgenti.</li>
+<li>Build iniziali delle due UI Client, runtime Java/WildFly/KIE e dipendenze binarie incluse.</li>
+<li>Copia cifrata dei tre database PostgreSQL e dei due MongoDB, inclusi allegati e stato delle istanze.</li>
+<li>Nessuno storico Git originale, file delle credenziali o chiavi JWT private della sorgente.</li>
+</ul>
+<p class="warning"><strong>Scelta confermata: non ricostruire i workflow mancanti.</strong> I 26 pacchetti non disponibili restano esclusi dall'avvio. Dati, definizioni e catalogo originale sono conservati; l'elenco è in <code>WORKFLOW-NON-DISPONIBILI.md</code>. I container necessari alle istanze persistite hanno JAR e POM disponibili. Non sono stati generati pacchetti workflow sostitutivi.</p>
+<h2>1. Crea un progetto nuovo e privato</h2>
+<p>Non duplicare né importare il repository completo di Sinergia. Usa un progetto vuoto e ferma eventuali avvii predefiniti. Per questo archivio grande usa la Shell, non l'importazione ZIP dell'interfaccia.</p>
+<p>Incolla il seguente blocco <strong>soltanto nella Shell del nuovo progetto</strong>. Il controllo iniziale evita l'estrazione nel progetto Sinergia attuale. La configurazione iniziale del progetto vuoto verrà sostituita da quella inclusa nel pacchetto.</p>
+<pre>if [ -e sinergia-engine ] || [ -e sinergia-client-doc ] || [ -e runtime ] || [ -e tools ] || [ -e .state ]; then
+  echo "FERMO: usare un progetto NUOVO e vuoto, non quello Sinergia attuale."
+else
+  mkdir -p generated-artifacts &amp;&amp;
+  printf '\n/generated-artifacts/\n' &gt;&gt; .gitignore &amp;&amp;
+  printf '\n/generated-artifacts/\n' &gt;&gt; .replitignore &amp;&amp;
+  curl --fail --location --retry 3 \
+    'https://88021b77-4203-42d1-8cc5-c8b03eb07550-00-2v5hq9i6gw0kw.kira.replit.dev/_downloads/e1ba7f2cdb5e253508e5ddf99e03fb36/sinergia-client-workspace.zip' \
+    -o generated-artifacts/sinergia-client-workspace.zip &amp;&amp;
+  printf '%s  %s\n' \
+    '810ec4ebf8212fe6ec6b87a1c7ace9ed7c96b5fd6c962e3e5b202d71da78bf16' \
+    'generated-artifacts/sinergia-client-workspace.zip' | sha256sum --check - &amp;&amp;
+  unzip -q -o generated-artifacts/sinergia-client-workspace.zip
+fi</pre>
+<h2>2. Configura la chiave e importa i dati</h2>
+<p>Nel pannello <strong>Secrets</strong> del nuovo progetto aggiungi <code>SINERGIA_TRANSFER_KEY</code> con lo stesso valore inserito nel progetto sorgente. Non scrivere il valore in chat, nei comandi o nei file. Attendi che Replit abbia applicato i toolchain di <code>.replit</code> e <code>replit.nix</code>.</p>
+<pre>python3 tools/workspace.py check &amp;&amp;
+python3 tools/workspace.py setup &amp;&amp;
+python3 tools/workspace.py import-data</pre>
+<p>Il ripristino è manuale e unico: rifiuta directory dati già esistenti. Non collega il nuovo progetto ai database attuali o a Rocky. Se fallisce, non cancellare <code>.state</code> o <code>.private-import</code> per riprovare: conservare il materiale per la diagnosi.</p>
+<h2>3. Rivedi le integrazioni, poi avvia</h2>
+<p>Prima di riattivare i workflow copiati, controlla le azioni e le integrazioni verso sistemi esterni. Timer e regole possono produrre effetti reali. Quando autorizzi la ripresa nella nuova copia:</p>
+<pre>python3 tools/workspace.py authorize-start --confirm-resume</pre>
+<p>Premi quindi <strong>Run</strong>. La preview principale è il Documentale; Admin è disponibile su <code>/admin/</code> e porta 4200. Keycloak e Business Central non partono automaticamente.</p>
+<p>Gli account applicativi mantengono le password precedenti. Le nuove chiavi JWT e le credenziali tecniche KIE sono indipendenti; le vecchie sessioni non sono riutilizzabili. Le chiavi delle API esterne non sono copiate automaticamente.</p>
+<h2>4. Modifica soltanto i cinque moduli autorizzati</h2>
+<p>Ferma Run prima di applicare una compilazione:</p>
+<pre>python3 tools/workspace.py build sinergia-client-ui-doc
+python3 tools/workspace.py build sinergia-client-doc
+# Oppure tutti e soli i cinque moduli:
+python3 tools/workspace.py build all</pre>
+<p>Poi riavvia Run. Per avviare esplicitamente anche il Client originale e il Client API, con il workflow predefinito fermo:</p>
+<pre>python3 tools/workspace.py start --legacy --client-api</pre>
+<p>I servizi compilati non hanno sorgenti nel progetto; gli aggiornamenti vanno forniti dal progetto completo. I checksum rilevano modifiche accidentali, ma non sono un blocco di sicurezza contro il proprietario dell'intero workspace.</p>
+<h2>Verifiche eseguite</h2>
+<ul>
+<li>Ripristino reale su database separati: contenuti PostgreSQL e BSON MongoDB verificati, inclusi conteggi, sequenze e tipi.</li>
+<li>Catalogo verificato: esclusi i 26 pacchetti concordati; nessuna istanza persistita perde il riferimento al proprio pacchetto disponibile.</li>
+<li>Compilazione del Client API riuscita con repository Maven indipendente.</li>
+<li>Inventario, checksum di tutti i file, CRC dello ZIP e download completo tramite preview verificati.</li>
+</ul>
+<p class="muted">Non è stato avviato lo stack completo nel nuovo progetto: deve ancora essere creato nel tuo account e la ripresa dei workflow richiede la revisione delle integrazioni. Tutta la guida operativa è anche nei README dello ZIP. Conservare backup successivi di database, stato KIE e repository <code>.state/maven</code>: lo storico Git non contiene i dati privati né i runtime binari.</p>
+</main>
+</html>

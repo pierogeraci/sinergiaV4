@@ -81,6 +81,26 @@ export interface IFolderSearchResponse {
 /** L'esito del core è inoltrato senza modificarne il payload. */
 export type IFolderMutationResponse = Record<string, unknown>;
 
+/** Come un documento sta in una cartella: collocazione principale oppure collegamento. */
+export type FolderPlacement = 'PRIMARY' | 'LINK';
+
+/**
+ * Come la riga sta nella cartella aperta: è un collegamento se la sua cartella principale è
+ * un'altra (o nessuna). Senza l'item letto dalla ricerca vale la collocazione principale: il
+ * server ricontrolla comunque prima di togliere.
+ */
+export function folderPlacementOf(item: IFolderContentItem | null | undefined, folderId: string): FolderPlacement {
+  if (!item) {
+    return 'PRIMARY';
+  }
+  return item['sinergiaParentId'] === folderId ? 'PRIMARY' : 'LINK';
+}
+
+/** Esito di «Togli dalla cartella». */
+export interface IFolderRemoveResponse {
+  removed: FolderPlacement;
+}
+
 /** Errore di spostamento o cancellazione, con lo status HTTP (409 = stato cambiato nel frattempo). */
 export interface IFolderMutationError {
   status: number;

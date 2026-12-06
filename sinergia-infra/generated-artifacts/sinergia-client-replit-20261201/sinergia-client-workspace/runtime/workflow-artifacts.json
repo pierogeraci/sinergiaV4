@@ -1,0 +1,138 @@
+{
+  "mode": "preserve-available",
+  "rebuildMissing": false,
+  "acceptedUnavailable": [
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.e2eChart6770ec889c7b487aa85fb370f540c2ca",
+      "version": "1.0.1"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.e2eChart6770ec889c7b487aa85fb370f540c2ca",
+      "version": "1.0.2"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.ApprovalProcess",
+      "version": "1.0.1"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.EsempioRegolaGateway",
+      "version": "1.0.1"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.EsempioRegolaGateway",
+      "version": "1.0.2"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.processo",
+      "version": "1.0.1"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.processo",
+      "version": "1.0.11"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.processo",
+      "version": "1.0.12"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.processo",
+      "version": "1.0.14"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.processo",
+      "version": "1.0.4"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.processo",
+      "version": "1.0.5"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.processo",
+      "version": "1.0.6"
+    },
+    {
+      "groupId": "it.csa.sinergia.process",
+      "artifactId": "master.sinergia.processo",
+      "version": "1.0.9"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "attesa-e2e9",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "attesa-e2e9x",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "attesa-e2e9y",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "regola-e2e",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "regola-e2f",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "verifica-fine-e2e",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "verifica-fine-e2e2",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "verifica-fine-e2e3",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "verifica-fine-e2e4",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "verifica-fine-e2e5",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "verifica-fine-e2e6",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "verifica-fine-e2e7",
+      "version": "1.0.0"
+    },
+    {
+      "groupId": "it.csa.sinergia.prova",
+      "artifactId": "verifica-fine-e2e8",
+      "version": "1.0.0"
+    }
+  ],
+  "addedOriginalFiles": 30,
+  "sourceSnapshotWasIncomplete": true
+}

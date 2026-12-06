@@ -1,0 +1,17 @@
+.sinergia-widget-entity__border-left {
+  border-left: 12px;
+  border-left-style: solid;
+}
+
+.sinergia-widget-entity__matching-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  white-space: normal;
+}
+
+.sinergia-widget-entity__match-chip {
+  flex: none;
+  white-space: nowrap;
+}

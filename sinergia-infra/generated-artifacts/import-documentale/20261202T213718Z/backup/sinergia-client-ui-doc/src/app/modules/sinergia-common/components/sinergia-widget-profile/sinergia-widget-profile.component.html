@@ -1,0 +1,56 @@
+<div class="container position-relative p-0">
+  <!-- dialof title  -->
+  <div mat-dialog-title class="d-flex align-items-center px-3 py-3 mb-0 position-relative">
+    <!--Info User-->
+    <mat-card class="p-0 w-100 shadow-none">
+      <mat-card-content class="zs-align-items--center-o-v">
+
+        <!-- Profilo -->
+        <section class="d-flex flex-column">
+          <!-- Profile with initials -->
+          <div *ngIf="!hasProfileImage" matTooltip="{{'sinergia-client.header.profile-tooltip' | translate}}"
+               class="zs-profile__circle-rounded--72 zs-text-color--white zs-align-items--center-o-v bg-[#005aa9]">
+            <h1 class="zs-font-size--24 zs-align-items--center-o-v m-0">{{userInitials}}</h1>
+          </div>
+          <!-- Profile with image in background -->
+          <div *ngIf="hasProfileImage" matTooltip="{{'sinergia-client.header.profile-tooltip' | translate}}"
+               class="zs-profile__circle-rounded--72 zs-img__bg-size--cover zs-bg-darkblue zs-text-color--white zs-align-items--center-o-v mat-elevation-z0"
+               [style.background-image]="'url('+ img +')'">
+          </div>
+        </section>
+
+        <div class="float-start mx-2 zs-text-color--darkgray zs-font-size--14 text-truncate">
+          <p class="zs-font-weight--700 mb-0 lh-base">{{'sinergia-client.w-profile.label-welcome' | translate}}</p>
+          <div class="text-truncate lh-base">
+            {{user?.firstName + ' ' + user?.surname}}
+          </div>
+          <div class="text-truncate sinergia-widget-profile__title-email lh-base">{{user?.emailAddress}}</div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+    <!--Info User-->
+  </div>
+  <!-- dialog title  -->
+
+  <!-- dialog content  -->
+    <!-- Profilo Utente -->
+    <div class="px-4 mt-2 mb-3 zs-font-size--16 zs-font-weight--700">
+      {{'sinergia-client.w-profile.label-active-profile' | translate}}
+    </div>
+    <sinergia-list-profiles></sinergia-list-profiles>
+
+  <!-- dialog content  -->
+
+  <!-- dialog actions  -->
+  <div class="pt-4 pb-3 zs-align-items--center-o-v">
+    <button mat-flat-button class="zs-bg-darkblue zs-text-color--white text-uppercase zs-letter-spacing--05"
+            matTooltip="{{'sinergia-client.w-profile.button-logout.tooltip' | translate}}"
+            (click)="doLogout()">
+      {{'sinergia-client.w-profile.button-logout' | translate}}
+    </button>
+  </div>
+  <!-- dialog actions  -->
+
+</div>
+
+

@@ -22,9 +22,16 @@ export interface IFolderInsertDialogData {
   typeLabels: Record<string, string>;
 }
 
-/** Esito: l'istanza inserita e la cartella da cui è stata tolta (null se non era in una cartella). */
+/** «Collega qui» (il documento resta anche dov'è) oppure «Sposta qui» (questa diventa la cartella principale). */
+export type FolderInsertMode = 'link' | 'move';
+
+/**
+ * Esito: l'istanza inserita, come è stata inserita e la cartella da cui è stata tolta
+ * (null se è stata collegata o se non era in una cartella).
+ */
 export interface IFolderInsertDialogResult {
   item: IFolderInsertCandidate;
+  mode: FolderInsertMode;
   previousParentId: string | null;
 }
 
@@ -32,7 +39,9 @@ type LocationState = 'none' | 'loading' | 'known' | 'unknown';
 
 /**
  * Inserimento di un'istanza esistente nella cartella: ricerca fra i tipi ammessi, poi conferma.
- * Un documento sta in una sola cartella: se è già altrove, la conferma dice da dove verrà tolto.
+ * Nella conferma si sceglie fra «Collega qui» (il documento resta nella sua cartella principale e
+ * compare anche in questa) e «Sposta qui» (questa diventa la cartella principale: la conferma dice
+ * da dove verrà tolto).
  */
 @Component({
   selector: 'sinergia-folder-insert-dialog',
@@ -49,6 +58,8 @@ export class SinergiaFolderInsertDialogComponent implements OnInit, OnDestroy {
 
   /** Istanza scelta, in attesa di conferma. */
   chosen: IFolderInsertCandidate | null = null;
+  /** Scelta fra collegare e spostare; proposta: collegare se il documento è già in una cartella. */
+  mode: FolderInsertMode = 'move';
   location: LocationState = 'none';
   locationPath = '';
 
@@ -120,6 +131,7 @@ export class SinergiaFolderInsertDialogComponent implements OnInit, OnDestroy {
   /** Sceglie l'istanza e legge dove si trova adesso, per dirlo prima della conferma. */
   choose(candidate: IFolderInsertCandidate): void {
     this.chosen = candidate;
+    this.mode = candidate.currentParentId ? 'link' : 'move';
     this.saveError = null;
     this.locationPath = '';
     if (!candidate.currentParentId) {
@@ -154,17 +166,28 @@ export class SinergiaFolderInsertDialogComponent implements OnInit, OnDestroy {
     }
     this.saving = true;
     this.saveError = null;
-    this._zClientHttpSrv.moveHierarchyItem(item.id, item.entityName, this.data.folder.id, item.currentParentId ?? '')
+    const mode = this.mode;
+    const request = mode === 'link'
+      ? this._zClientHttpSrv.linkHierarchyItem(item.id, this.data.folder.id)
+      : this._zClientHttpSrv.moveHierarchyItem(item.id, item.entityName, this.data.folder.id, item.currentParentId ?? '');
+    request
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => this._dialogRef.close({item, previousParentId: item.currentParentId}),
+        next: () => this._dialogRef.close({item, mode, previousParentId: mode === 'move' ? item.currentParentId : null}),
         error: (err: IFolderMutationError) => {
           this.saving = false;
-          this.saveError = err?.status === 409
-            ? this._translate.instant('sinergia-client.folders.insert.error-409')
-            : this._translate.instant('sinergia-client.folders.insert.error');
+          const key = mode === 'link' ? 'link-error' : 'error';
+          this.saveError = this._translate.instant(
+            `sinergia-client.folders.insert.${key}${err?.status === 409 ? '-409' : ''}`);
         }
       });
+  }
+
+  setMode(mode: FolderInsertMode): void {
+    if (!this.saving) {
+      this.mode = mode;
+      this.saveError = null;
+    }
   }
 
   close(): void {

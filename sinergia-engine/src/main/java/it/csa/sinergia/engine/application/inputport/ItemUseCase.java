@@ -38,6 +38,12 @@ public interface ItemUseCase {
      * corrente dell'entità dopo Policy, ACE e Job. Serve alle operazioni di scrittura che devono
      * autorizzarsi da sole: è fail-closed, se qualcosa non è risolvibile restituisce permessi vuoti.
      */
+    /**
+     * {@code true} solo se l'item, cercato nella collection della sua entità con le ACE del
+     * profilo corrente, risulta visibile. Fail-closed: errori o assenza = {@code false}.
+     */
+    boolean isItemAccessible(String itemId, String entityName, String tenantId, Map<String, Object> currentUserInfo);
+
     ItemPermissionsDTO getEffectiveItemPermissions(String itemId, String tenantId, String collectionName,
             Map<String, Object> currentUserInfo);
 
@@ -138,6 +144,18 @@ public interface ItemUseCase {
      * l'ultima voce del breadcrumb.</p>
      */
     List<BreadcrumbEntryDTO> getBreadcrumb(String itemId, String tenantId, Map<String, Object> currentUserInfo)
+            throws CloneNotSupportedException;
+
+    /**
+     * Altre cartelle in cui l'item è presente (sezione «presente anche in»), escluso il padre
+     * principale, che il percorso già mostra. L'accesso all'item è verificato prima di leggere
+     * i collegamenti; ogni cartella è poi restituita solo se visibile al profilo corrente
+     * (stessa ricerca con ACE del percorso): le altre sono omesse, senza rivelarne l'esistenza.
+     *
+     * @throws it.csa.sinergia.engine.domain.exception.ResourceNotFoundBusinessException se l'id non
+     *         è valido o l'item non esiste o non è accessibile
+     */
+    List<HierarchyNodeDTO> getLinkedFolders(String itemId, String tenantId, Map<String, Object> currentUserInfo)
             throws CloneNotSupportedException;
 
     /**

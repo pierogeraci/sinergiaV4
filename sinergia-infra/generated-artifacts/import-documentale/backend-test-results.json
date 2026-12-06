@@ -1,0 +1,58 @@
+[
+  {
+    "name": "it.csa.sinergia.client_doc.services.ItemServiceImplRootsTest",
+    "tests": "37",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "it.csa.sinergia.client_doc.services.UserServiceImplCatalogTest",
+    "tests": "4",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "it.csa.sinergia.client_doc.utils.RequestScopedExecutorTest",
+    "tests": "5",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "it.csa.sinergia.client.controller.FavoriteClientHopTest",
+    "tests": "4",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "it.csa.sinergia.client.controller.ItemManagerPreviewTest",
+    "tests": "6",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "it.csa.sinergia.client.security.SecurityUtilsTest",
+    "tests": "4",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "it.csa.sinergia.client.service.UserLoginServiceTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "1",
+    "skipped": "0"
+  },
+  {
+    "name": "it.csa.sinergia.foundation.FoundationNamespaceTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  }
+]

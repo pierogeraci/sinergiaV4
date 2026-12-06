@@ -33,6 +33,8 @@ public class ItemDocumentMapper implements DomainObj2OutputObjMapper<Item, ItemD
         document.setSinergiaParentId(domain.getItemDTO().getSinergiaParentId());
         document.setSinergiaAncestors(domain.getItemDTO().getSinergiaAncestors() != null
                 ? domain.getItemDTO().getSinergiaAncestors() : new java.util.ArrayList<>());
+        document.setSinergiaLinkedFolderIds(domain.getItemDTO().getSinergiaLinkedFolderIds() != null
+                ? domain.getItemDTO().getSinergiaLinkedFolderIds() : new java.util.ArrayList<>());
         document.setCurrentUserInfo(domain.getCurrentUserInfo());
         document.setData(domain.getItemDTO().getData());
         document.setTaskSummary(domain.getTaskSummary());
@@ -59,6 +61,8 @@ public class ItemDocumentMapper implements DomainObj2OutputObjMapper<Item, ItemD
         itemDto.setSinergiaParentId(entity.getSinergiaParentId());
         itemDto.setSinergiaAncestors(entity.getSinergiaAncestors() != null
                 ? entity.getSinergiaAncestors() : new java.util.ArrayList<>());
+        itemDto.setSinergiaLinkedFolderIds(entity.getSinergiaLinkedFolderIds() != null
+                ? entity.getSinergiaLinkedFolderIds() : new java.util.ArrayList<>());
         dto.setCurrentUserInfo(entity.getCurrentUserInfo());
         dto.setItemDTO(itemDto);
         dto.setTaskSummary(entity.getTaskSummary());

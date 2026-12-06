@@ -907,6 +907,26 @@ public class MongoDbAdapter<T> implements MongoDbOutputPort<T> {
     }
 
     @Override
+    public long removeIdsFromFieldInAllDocuments(java.util.Collection<ObjectId> ids, String fieldName, String databaseName, String collectionName) {
+        if (StringUtils.isEmpty(databaseName)) {
+            throw new IllegalArgumentException(DATABASE_NAME_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(collectionName)) {
+            throw new IllegalArgumentException(COLLECTION_NAME_NULL_ERROR_CODE);
+        }
+        if (StringUtils.isEmpty(fieldName)) {
+            throw new IllegalArgumentException(FIELD_NAME_NULL_ERROR_CODE);
+        }
+        if (ids == null || ids.isEmpty()) {
+            return 0;
+        }
+        List<ObjectId> values = new ArrayList<>(ids);
+        Query query = new Query(Criteria.where(fieldName).in(values));
+        Update update = new Update().pullAll(fieldName, values.toArray());
+        return inDb(databaseName, () -> mongoTemplate.updateMulti(query, update, collectionName)).getModifiedCount();
+    }
+
+    @Override
     public UpdateResult removeIdFromField(ObjectId id, ObjectId oldId, String fieldName, String databaseName, String collectionName, String username) {
 
         if (StringUtils.isEmpty(databaseName)) {

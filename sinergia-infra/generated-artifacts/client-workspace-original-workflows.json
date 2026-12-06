@@ -1,0 +1,52 @@
+[
+  {
+    "command": "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd log-manager && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8080 java -Dserver.address=127.0.0.1 --add-opens java.base/java.nio.charset=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.management/javax.management=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang.ref=ALL-UNNAMED -jar target/log-manager-1.6.0.jar",
+    "name": "log-manager",
+    "state": "running"
+  },
+  {
+    "command": "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd communicator && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8099 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/communicator-1.7.0.jar",
+    "name": "communicator",
+    "state": "running"
+  },
+  {
+    "command": "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd sinergia-configurator && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8087 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/sinergia-configurator-1.9.0.jar",
+    "name": "sinergia-configurator",
+    "state": "running"
+  },
+  {
+    "command": "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd sinergia-entity && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8084 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_MANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/sinergia-entity-1.8.1.jar",
+    "name": "sinergia-entity",
+    "state": "running"
+  },
+  {
+    "command": "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd sinergia-core && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8088 AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_CONFIGURATOR_URL=http://localhost:8087 MICROSERVICE_ENTITY_URL=http://localhost:8084 MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 MICROSERVICE_COMMUNICATOR_URL=http://localhost:8099 MICROSERVICE_LOG_MANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/sinergia-core-1.9.1.jar",
+    "name": "sinergia-core",
+    "state": "running"
+  },
+  {
+    "command": "bash /home/runner/workspace/sinergia-infra/scripts/start-client-api.sh & source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd sinergia-api && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8090 PORT=8090 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 API_INTEGRATIONS_PRIVATE_KEY_PATH=/home/runner/workspace/sinergia-infra/config/local-jwt/private_pkcs8.pem java -Dserver.address=127.0.0.1 -jar target/sinergia-api-1.9.0.jar",
+    "name": "sinergia-api",
+    "state": "running"
+  },
+  {
+    "command": "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd sinergia-user-manager && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8082 LOGGING_LEVEL_IT_CSA_SINERGIA_USER_MANAGER_AOP_ASPECT=OFF AUTH_MODE=${AUTH_MODE:-local} MICROSERVICE_LOG_SYSMANAGER_URL=http://localhost:8080 java -Dserver.address=127.0.0.1 -jar target/sinergia-user-manager-1.10.0-SNAPSHOT.jar",
+    "name": "sinergia-user-manager",
+    "state": "running"
+  },
+  {
+    "command": "SINERGIA_INFRA_START_SCRIPT=/home/runner/workspace/sinergia-infra/scripts/start-replit-databases.sh bash /home/runner/workspace/sinergia-infra/infrastructure/infrastructure-start.sh bash /home/runner/workspace/sinergia-infra/scripts/start-replit-kie.sh",
+    "name": "infrastructure",
+    "state": "failed"
+  },
+  {
+    "command": "source /home/runner/workspace/sinergia-infra/scripts/require-new-runtime.sh && cd /home/runner/workspace/sinergia-engine && source /home/runner/workspace/sinergia-infra/linux/cache/replit-kie.env && export JAVA_HOME=/home/runner/workspace/sinergia-infra/linux/cache/jdk24 && export PATH=$JAVA_HOME/bin:$PATH && mvn -s /home/runner/workspace/maven-settings.xml clean package -DskipTests -q && SERVER_PORT=8085 AUTH_MODE=${AUTH_MODE:-local} KEYCLOAK_ISSUER_URI=http://localhost:8000 KEYCLOAK_REALM=master KEYCLOAK_SERVER_URL=http://localhost:8000 KIE_SERVER_HOST=http://localhost KIE_SERVER_PORT=18180 BUSINESS_CENTRAL_URL=http://localhost:8081 MICROSERVICE_CORE_URL=http://localhost:8088 MICROSERVICE_ENTITY_URL=http://localhost:8084/sinergia-entity MICROSERVICE_USER_MANAGER_URL=http://localhost:8082 java -Dserver.address=127.0.0.1 -jar target/sinergia-engine-0.0.1-SNAPSHOT.jar",
+    "name": "sinergia-engine",
+    "state": "failed"
+  },
+  {
+    "command": "npm run dev",
+    "name": "artifacts/mockup-sandbox: Component Preview Server",
+    "state": "running"
+  }
+]

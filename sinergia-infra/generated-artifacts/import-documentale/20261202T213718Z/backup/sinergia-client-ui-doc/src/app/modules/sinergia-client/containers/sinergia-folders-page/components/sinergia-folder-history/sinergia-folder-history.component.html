@@ -1,0 +1,44 @@
+<div class="fh-tools" *ngIf="consultationCount > 0">
+  <label>
+    <input type="checkbox" [(ngModel)]="showConsultations">
+    {{ 'sinergia-client.folders.history.consultations' | translate:{n: consultationCount} }}
+  </label>
+</div>
+
+<div *ngIf="isLoading" class="fh-state" role="status">
+  <mat-spinner [diameter]="24"></mat-spinner>
+  {{ 'sinergia-client.folders.history.loading' | translate }}
+</div>
+
+<p *ngIf="!isLoading && loadError" class="fh-message fh-message--error" role="alert">
+  {{ 'sinergia-client.folders.history.error' | translate }}
+  <button type="button" class="fh-retry" (click)="reload()">{{ 'sinergia-client.folders.retry' | translate }}</button>
+</p>
+
+<p *ngIf="!isLoading && !loadError && visibleEvents.length === 0" class="fh-message">
+  {{ (events.length > 0 ? 'sinergia-client.folders.history.only-views' : 'sinergia-client.folders.history.none') | translate }}
+</p>
+
+<div *ngIf="!isLoading && !loadError && visibleEvents.length > 0" class="fh-table-wrap">
+  <table class="fh-table">
+    <thead>
+      <tr>
+        <th scope="col">{{ 'sinergia-client.folders.history.col-date' | translate }}</th>
+        <th scope="col">{{ 'sinergia-client.folders.history.col-activity' | translate }}</th>
+        <th scope="col">{{ 'sinergia-client.folders.history.col-description' | translate }}</th>
+        <th scope="col">{{ 'sinergia-client.folders.history.col-user' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let event of visibleEvents">
+        <td class="fh-date">
+          <time *ngIf="event.date; else unknownDate">{{ event.date | sinergiaDate:'medium':null:'creationDate' }}</time>
+          <ng-template #unknownDate>—</ng-template>
+        </td>
+        <td class="fh-activity">{{ event.activity }}</td>
+        <td class="fh-description">{{ event.description || '—' }}</td>
+        <td>{{ event.user }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

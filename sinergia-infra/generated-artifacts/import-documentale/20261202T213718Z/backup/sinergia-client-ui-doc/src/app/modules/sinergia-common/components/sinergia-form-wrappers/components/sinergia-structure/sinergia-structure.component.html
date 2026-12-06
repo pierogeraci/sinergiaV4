@@ -1,0 +1,111 @@
+<!-- Title -->
+<div [ngClass]="{'sinergia__error': !isValid()}">
+  {{config.labelMultilingual[language]}}
+</div>
+<!-- Title -->
+
+<!-- Mat-Table -->
+<div class="zs-scrollbar">
+  <table mat-table matSort multiTemplateDataRows
+         [id]="config.name" [dataSource]="structure.source" class="w-100 sinergia-table">
+    <ng-container *ngFor="let col of structure.displayedColumns"
+                  [matColumnDef]="col">
+      <th mat-header-cell mat-sort-header *matHeaderCellDef
+          [disabled]="structure.tableConfig[col]?.sortable !== '1'"
+          [ngSwitch]="structure.tableConfig[col]?.type"
+          [ngClass]="structure.tableConfig[col]?.style">
+
+        <!-- Icon: only view, no action -->
+        <div *ngSwitchCase="'actionIcon'"
+             class="d-flex align-items-center sinergia-table__actionIcon--height"
+             [ngClass]="structure.tableConfig[col]?.style">
+        </div>
+
+        <!-- Default case -->
+        <div *ngSwitchDefault class="text-truncate" matTooltip="{{structure.tableConfig[col]?.labelMultilingual[language]}}">
+          {{structure.tableConfig[col]?.labelMultilingual[language]}}
+        </div>
+      </th>
+
+      <td mat-cell class="sinergia-col-md" *matCellDef="let record"
+          [ngSwitch]="structure.tableConfig[col]?.type"
+          [ngClass]="{'sinergia__error' : !isStructureRecordValid(record),
+                      'mat-column-expandedDetail': record === expandedElement?.record  &&
+                      col === expandedElement?.col &&
+                      structure.tableConfig[col].type === 'textarea'}">
+
+        <div *ngSwitchCase="'datetime'" class="text-truncate" matTooltip="{{record[col] | sinergiaDate: 'shortDate' : structure.tableConfig[col]?.datePattern : col}}">
+          {{!!record[col] ? (record[col] | sinergiaDate: 'shortDate' : structure.tableConfig[col]?.datePattern : col) : ''}}
+        </div>
+
+        <!-- Icon: action -->
+        <div *ngSwitchCase="'actionIcon'" class="d-flex align-items-center sinergia-table__actionIcon--height">
+          <mat-icon class="sinergia-cursor--pointer zs-text-color--carbongray" [tabIndex]="0"
+                    (keydown.enter)="executeAction(col, record)"
+                    (keydown.delete)="col === 'remove' ? executeAction(col, record) : null"
+                    (click)="executeAction(col, record)"
+                    [hidden]="hideActionIcon(col, record)">
+            {{structure.tableConfig[col]?.icon}}
+          </mat-icon>
+        </div>
+
+        <!-- case boolean-->
+        <div *ngSwitchCase="'boolean'"  class="d-flex align-items-center sinergia__color--light">
+          <mat-icon class="zs-text-color--carbongray" *ngIf="record[col] !== '1'">check_box_outline_blank</mat-icon>
+          <mat-icon class="zs-text-color--carbongray" *ngIf="record[col] === '1'">check_box</mat-icon>
+        </div>
+
+        <!-- case textarea-->
+        <a *ngSwitchCase="'textarea'" href="javascript:void(0)" [class.sinergia__select-td]="expandTableField" class="text-truncate"
+           (click)="expandTableField(record, col)">
+          <div  class="text-truncate ps-2">
+            {{viewAsText(record[col])}}
+          </div>
+        </a>
+
+        <!-- case textarea-->
+        <a *ngSwitchCase="'weakreference'" href="javascript:void(0)" [class.sinergia__select-td]="expandTableField" class="text-truncate"
+           (click)="expandTableField(record, col)">
+          <div class="text-truncate ps-2">
+            {{viewAsText(record[col])}}
+          </div>
+        </a>
+
+        <!-- Default case -->
+        <div *ngSwitchDefault class="text-truncate"  matTooltip="{{viewAsText(record[col])}}">
+          {{viewAsText(record[col])}}
+        </div>
+      </td>
+    </ng-container>
+    <!-- Altre Colonne -->
+
+    <!-- more containers -->
+    <!-- Expanded Content Column - The detail row is made up of this one column that spans across all columns -->
+    <ng-container matColumnDef="expandedDetail">
+      <td mat-cell *matCellDef="let search" [attr.colspan]="structure.displayedColumns.length">
+        <div class="sinergia__element-detail"
+             [@detailExpand]="search === expandedElement.record ? 'expanded' : 'collapsed'">
+          <div class="sinergia__element-description">
+            <div class="pt-3">
+              <p>{{viewAsText(search[expandedElement?.col])}}</p>
+            </div>
+          </div>
+        </div>
+      </td>
+    </ng-container>
+
+
+    <tr mat-header-row *matHeaderRowDef="structure?.displayedColumns" [class.ps-2]="expandTableField"></tr>
+    <tr mat-row *matRowDef="let search; columns: structure?.displayedColumns;" class="sinergia__element-row"
+        [class.sinergia__expanded-row]="expandedElement === search"></tr>
+    <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="sinergia__detail-row"></tr>
+  </table>
+</div>
+<!-- Mat-Table -->
+
+<div class="w-100 text-end my-3" *ngIf="!!config?.permissions?.addable">
+  <button role="button" mat-mini-fab class="zs-bg-orange zs-text-color--white mat-elevation-z0"
+          (click)="addStructureData();">
+    <mat-icon role="img" class="zs-text-color--white">add</mat-icon>
+  </button>
+</div>

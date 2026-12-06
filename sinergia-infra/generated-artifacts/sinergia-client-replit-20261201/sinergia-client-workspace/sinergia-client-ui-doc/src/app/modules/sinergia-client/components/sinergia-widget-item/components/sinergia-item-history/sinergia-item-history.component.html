@@ -1,0 +1,31 @@
+<div class="eu-history">
+  <div class="eu-history-tools" *ngIf="consultationCount > 0">
+    <label>
+      <input type="checkbox" [(ngModel)]="showConsultations">
+      Mostra anche le consultazioni ({{consultationCount}})
+    </label>
+  </div>
+
+  <div class="eu-timeline" *ngIf="!isLoading && visibleEvents.length > 0" role="list" aria-label="Storia del record">
+    <article role="listitem" *ngFor="let event of visibleEvents; let last = last">
+      <span class="eu-timeline-dot" [class.is-current]="last" aria-hidden="true"></span>
+      <div class="eu-event-copy">
+        <time>{{event.date | sinergiaDate:'medium' : null : 'creationDate'}}</time>
+        <h3>{{event.activity}}<span class="eu-event-count" *ngIf="event.count > 1"> × {{event.count}}</span></h3>
+        <p *ngIf="event.description">{{event.description}}</p>
+        <p *ngIf="event.state">Stato: {{event.state}}</p>
+        <span>{{event.user}}<ng-container *ngIf="event.role"> · {{event.role}}</ng-container></span>
+      </div>
+    </article>
+  </div>
+
+  <div class="eu-history-state" *ngIf="isLoading">
+    <mat-progress-spinner strokeWidth="2" [diameter]="32" mode="indeterminate"></mat-progress-spinner>
+  </div>
+  <p class="eu-empty-note" *ngIf="!isLoading && loadError">
+    Impossibile caricare la storia del record. <a href="javascript:void(0)" (click)="reload()">Riprova</a>
+  </p>
+  <p class="eu-empty-note" *ngIf="!isLoading && !loadError && visibleEvents.length === 0">
+    {{events.length > 0 ? 'Solo consultazioni registrate su questo record.' : 'Nessuna attività registrata.'}}
+  </p>
+</div>

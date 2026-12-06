@@ -1,0 +1,21 @@
+{
+  "backup": "/home/runner/workspace/generated-artifacts/import-documentale/20261202T213718Z/backup",
+  "modules": {
+    "sinergia-client-doc": {
+      "sourceFiles": 72,
+      "authorizedDependencyChanges": []
+    },
+    "sinergia-client-ui-doc": {
+      "sourceFiles": 628,
+      "authorizedDependencyChanges": [
+        "package-lock.json",
+        "package.json"
+      ]
+    }
+  },
+  "backendTestsPassed": 61,
+  "backendContainerTestsUnavailable": 1,
+  "uiTestsPassed": 9,
+  "previewLoginVerified": true,
+  "signedInUiVerified": false
+}

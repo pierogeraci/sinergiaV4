@@ -1,0 +1,20 @@
+/* Preview area of the selected asset version */
+.sinergia-widget-preview__viewer-container {
+  height: calc(100% - 56px);
+}
+
+/* Embedded PDF viewer (<iframe>): fills the preview area so the document is readable.
+   Works in Chrome 105+, Firefox and Safari. border:0 removes the default iframe border. */
+.sinergia-widget-preview__pdf-viewer {
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  border: 0;
+}
+
+/* Download strip shown below the iframe so the user can always save the PDF */
+.sinergia-widget-preview__pdf-download-strip {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.5rem 0.25rem 0;
+}

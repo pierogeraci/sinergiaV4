@@ -2,7 +2,9 @@ package it.csa.sinergia.engine.domain.service;
 
 
 import it.csa.sinergia.engine.application.inputport.FileUseCase;
+import it.csa.sinergia.engine.application.inputport.ItemHierarchyMoveUseCase;
 import it.csa.sinergia.engine.application.inputport.ItemSaveUseCase;
+import it.csa.sinergia.engine.application.inputport.ItemUseCase;
 import it.csa.sinergia.engine.application.inputport.NoteAndAttachmentUseCase;
 import it.csa.sinergia.engine.application.inputport.SinergiaEntityUseCase;
 import it.csa.sinergia.engine.application.inputport.SinergiaSDKUseCase;
@@ -42,6 +44,8 @@ public class SinergiaSDKImpl implements SinergiaSDK {
     private final FileUseCase fileUseCase;
     private final NoteAndAttachmentUseCase noteAndAttachmentUseCase;
     private final SinergiaEntityUseCase sinergiaEntityUseCase;
+    private final ItemHierarchyMoveUseCase itemHierarchyMoveUseCase;
+    private final ItemUseCase itemUseCase;
     private boolean readOnly;
     /** Contesto della richiesta sinergia-api; null fuori dall'uso API. */
     private ApiRuleContext apiContext;
@@ -50,12 +54,16 @@ public class SinergiaSDKImpl implements SinergiaSDK {
                            ItemSaveUseCase itemSaveUseCase,
                            @Lazy FileUseCase fileUseCase,
                            @Lazy NoteAndAttachmentUseCase noteAndAttachmentUseCase,
-                           @Lazy SinergiaEntityUseCase sinergiaEntityUseCase) {
+                           @Lazy SinergiaEntityUseCase sinergiaEntityUseCase,
+                           @Lazy ItemHierarchyMoveUseCase itemHierarchyMoveUseCase,
+                           @Lazy ItemUseCase itemUseCase) {
         this.sinergiaSDKUseCase = sinergiaSDKUseCase;
         this.itemSaveUseCase = itemSaveUseCase;
         this.fileUseCase = fileUseCase;
         this.noteAndAttachmentUseCase = noteAndAttachmentUseCase;
         this.sinergiaEntityUseCase = sinergiaEntityUseCase;
+        this.itemHierarchyMoveUseCase = itemHierarchyMoveUseCase;
+        this.itemUseCase = itemUseCase;
     }
 
     /**
@@ -63,7 +71,7 @@ public class SinergiaSDKImpl implements SinergiaSDK {
      * operations with persistent or external side effects.
      */
     public SinergiaSDKImpl readOnlyCopy() {
-        SinergiaSDKImpl copy = new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, fileUseCase, noteAndAttachmentUseCase, sinergiaEntityUseCase);
+        SinergiaSDKImpl copy = new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, fileUseCase, noteAndAttachmentUseCase, sinergiaEntityUseCase, itemHierarchyMoveUseCase, itemUseCase);
         copy.readOnly = true;
         return copy;
     }
@@ -77,7 +85,7 @@ public class SinergiaSDKImpl implements SinergiaSDK {
         if (context == null) {
             throw new IllegalArgumentException("Contesto API obbligatorio");
         }
-        SinergiaSDKImpl copy = new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, fileUseCase, noteAndAttachmentUseCase, sinergiaEntityUseCase);
+        SinergiaSDKImpl copy = new SinergiaSDKImpl(sinergiaSDKUseCase, itemSaveUseCase, fileUseCase, noteAndAttachmentUseCase, sinergiaEntityUseCase, itemHierarchyMoveUseCase, itemUseCase);
         copy.apiContext = context;
         return copy;
     }
@@ -406,6 +414,45 @@ public class SinergiaSDKImpl implements SinergiaSDK {
         List<LinkedHashMap<String, Object>> rows = noteAndAttachmentUseCase.getNotesAndAttachments(itemId, false, true, tenantOf(parameters), collectionName);
         if (rows != null) {
             result.addAll(rows);
+        }
+        return result;
+    }
+
+    // ---------- Gerarchia a cartelle: collegamenti a più cartelle ----------
+
+    @Override
+    public Item linkItemToFolder(String itemId, String folderId, Map<String, Object> parameters) {
+        ensureWritable("linkItemToFolder");
+        requireText(itemId, "itemId");
+        requireText(folderId, "folderId");
+        return itemHierarchyMoveUseCase.linkItemToFolder(itemId, folderId, tenantOf(parameters), userInfoOf(parameters));
+    }
+
+    @Override
+    public Item unlinkItemFromFolder(String itemId, String folderId, Map<String, Object> parameters) {
+        ensureWritable("unlinkItemFromFolder");
+        requireText(itemId, "itemId");
+        requireText(folderId, "folderId");
+        return itemHierarchyMoveUseCase.unlinkItemFromFolder(itemId, folderId, tenantOf(parameters), userInfoOf(parameters));
+    }
+
+    @Override
+    public List<Map<String, Object>> getLinkedFolders(String itemId, Map<String, Object> parameters) {
+        requireText(itemId, "itemId");
+        List<it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyNodeDTO> folders;
+        try {
+            folders = itemUseCase.getLinkedFolders(itemId, tenantOf(parameters), userInfoOf(parameters));
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException("Lettura delle cartelle collegate non riuscita", e);
+        }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (var folder : folders == null ? List.<it.csa.sinergia.engine.infrastructure.rest.data.response.wsimpl.HierarchyNodeDTO>of() : folders) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", folder.getId());
+            row.put("entityName", folder.getEntityName());
+            row.put("title", folder.getTitle());
+            row.put("sinergiaFolder", folder.isSinergiaFolder());
+            result.add(row);
         }
         return result;
     }

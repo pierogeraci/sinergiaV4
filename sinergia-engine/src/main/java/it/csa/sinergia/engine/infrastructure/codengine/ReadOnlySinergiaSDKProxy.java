@@ -36,7 +36,8 @@ final class ReadOnlySinergiaSDKProxy {
             "getFileContent",
             "listAttachments",
             "getEntityDefinition",
-            "getItemByField"
+            "getItemByField",
+            "getLinkedFolders"
     );
 
     private ReadOnlySinergiaSDKProxy() {

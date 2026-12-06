@@ -1,0 +1,110 @@
+<main role="main" class="doc-home zs-scrollbar">
+  <div class="doc-home__top">
+    <div>
+      <h1>{{ greeting }}<ng-container *ngIf="firstName">, {{ firstName }}</ng-container></h1>
+      <p>{{ welcomeDescription }}</p>
+    </div>
+  </div>
+
+  <section class="doc-home__card" aria-labelledby="recent-title">
+    <div class="doc-home__card-heading">
+      <h2 id="recent-title" class="doc-home__eyebrow">
+        <mat-icon>schedule</mat-icon>
+        {{ recentTitle }}
+      </h2>
+    </div>
+
+    <div *ngIf="entities.length" class="doc-home__tabs" role="tablist" aria-label="Entità modificate di recente">
+      <button *ngFor="let entity of entities" type="button" role="tab"
+              [attr.aria-selected]="activeRecentEntity?.key === entity.key"
+              [class.is-active]="activeRecentEntity?.key === entity.key"
+              (click)="selectRecentEntity(entity)">
+        {{ getEntityPluralLabel(entity) }}
+        <span *ngIf="hasRecentCount(entity.key) || recentCountsLoading || recentCountError"
+              class="doc-home__count" [attr.aria-label]="isEnglish ? 'Matching records' : 'Record corrispondenti'">
+          {{ hasRecentCount(entity.key) && recentCounts[entity.key] !== null
+            ? recentCounts[entity.key]
+            : (recentCountError ? '—' : '…') }}
+        </span>
+      </button>
+    </div>
+
+    <p *ngIf="!currentUsername" class="doc-home__message" role="alert">
+      {{ isEnglish ? 'Your username could not be determined, so recent items are unavailable.' :
+        'Impossibile determinare il tuo utente: i modificati di recente non sono disponibili.' }}
+    </p>
+    <p *ngIf="currentUsername && !entities.length" class="doc-home__message">
+      {{ isEnglish ? 'No available entities.' : 'Non ci sono entità disponibili.' }}
+    </p>
+
+    <ng-container *ngFor="let entity of entities">
+      <div class="doc-home__widget"
+           *ngIf="activeRecentEntity?.key === entity.key && activeRecentMode && initialRecentFilters">
+        <sinergia-widget-entity
+          [uncleanMode]="activeRecentMode"
+          [homePagination]="true"
+          [unifiedListStyle]="true"
+          [enableColumnResize]="true"
+          [hideAppliedFilterSummary]="true"
+          [hideRefreshButton]="true"
+          [hideRowActions]="true"
+          [showCommonActionsInToolbar]="true"
+          [initialFilters]="initialRecentFilters"
+          [fixedSearchFilters]="recentFixedFilters"
+          >
+        </sinergia-widget-entity>
+      </div>
+    </ng-container>
+  </section>
+
+  <section class="doc-home__card" aria-labelledby="workflow-title">
+    <div class="doc-home__card-heading">
+      <h2 id="workflow-title" class="doc-home__eyebrow">
+        <mat-icon>inbox</mat-icon>
+        {{ workflowTitle }}
+      </h2>
+    </div>
+
+    <div class="doc-home__tabs" role="tablist" aria-label="Stato dei workflow">
+      <button type="button" role="tab" [attr.aria-selected]="activeWorkflow === 'open'"
+              [class.is-active]="activeWorkflow === 'open'" (click)="selectWorkflow('open')">
+        {{ workflowOpenLabel }}
+        <span *ngIf="workflowCounts.open !== undefined" class="doc-home__count">{{ workflowCounts.open }}</span>
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="activeWorkflow === 'closed'"
+              [class.is-active]="activeWorkflow === 'closed'" (click)="selectWorkflow('closed')">
+        {{ workflowClosedLabel }}
+        <span *ngIf="workflowCounts.closed !== undefined" class="doc-home__count">{{ workflowCounts.closed }}</span>
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="activeWorkflow === 'featured'"
+              [class.is-active]="activeWorkflow === 'featured'" (click)="selectWorkflow('featured')">
+        {{ workflowFeaturedLabel }}
+        <span *ngIf="workflowCounts.featured !== undefined" class="doc-home__count">{{ workflowCounts.featured }}</span>
+      </button>
+    </div>
+
+    <div class="doc-home__widget doc-home__widget--workflow">
+      <sinergia-widget-workplace-entity
+        [entityName]="'myItems'"
+        [homePagination]="true"
+        [unifiedListStyle]="true"
+        [fixedSearchFilters]="workflowFixedFilters"
+        [hideHeader]="true"
+        (resultCountChange)="onWorkflowCountChange($event)">
+      </sinergia-widget-workplace-entity>
+    </div>
+  </section>
+
+  <section class="doc-home__card" aria-labelledby="favorites-title">
+    <div class="doc-home__card-heading">
+      <h2 id="favorites-title" class="doc-home__eyebrow">
+        <mat-icon>star_border</mat-icon>
+        {{ favoritesTitle }}
+      </h2>
+    </div>
+    <div class="doc-home__widget">
+      <sinergia-widget-workplace-entity [entityName]="'myFavoritesItems'" [hideHeader]="true"
+                                        [homePagination]="true" [unifiedListStyle]="true"></sinergia-widget-workplace-entity>
+    </div>
+  </section>
+</main>

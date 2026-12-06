@@ -109,6 +109,7 @@ Le istanze sono in `<entityName>Instances`.
 | `taskSummary` | Nodo e informazioni del task persistito |
 | `sinergiaParentId` | Padre nella gerarchia degli Item |
 | `sinergiaAncestors` | Lista di antenati, prodotta dal server |
+| `sinergiaLinkedFolderIds` | Cartelle aggiuntive collegate all'Item; gestito dal server |
 
 Titolo e altri valori possono essere in `data`, non assumere campi
 top-level `title` e `tenantId` in ogni documento.
@@ -194,6 +195,47 @@ La cascata è un'operazione dedicata: prevalidare l'intero insieme,
 rispettare l'ordine, preservare risorse condivise (es. note multi-parent),
 segnalare pulizia parziale come errore. Non usare pulizia manuale Mongo
 per correggere un albero.
+
+### Più cartelle per un Item
+
+Un Item che non è una cartella può comparire in più cartelle senza
+trasformare la gerarchia in un grafo. `sinergiaParentId` resta il solo
+padre principale e governa percorso, antenati, spostamento e cascata;
+`sinergiaLinkedFolderIds` contiene gli ID delle cartelle aggiuntive.
+Le cartelle stesse non possono essere collegate a più cartelle.
+
+Il collegamento verifica prima che l'Item sorgente sia accessibile al
+profilo, che la destinazione sia una cartella, che il tipo dell'Item sia
+ammesso fra i contenuti `byReference` e che il profilo possa aggiungerlo
+in quella cartella. La cartella principale non può essere aggiunta come
+collegamento; l'operazione è idempotente e il limite predefinito è 20
+cartelle aggiuntive per Item (`sinergia.engine.config.hierarchy.max-linked-folders`).
+Lo scollegamento richiede accesso all'Item e, se la cartella esiste,
+permesso `removable`; un collegamento già assente non richiede una
+seconda scrittura.
+
+La membership di una cartella comprende gli Item che la indicano come
+padre principale oppure che la contengono in
+`sinergiaLinkedFolderIds`. Filtri di contenuto, pagine dei figli,
+conteggi e ambito di ricerca del sottoalbero includono entrambe le
+forme di appartenenza come vincolo obbligatorio. L'elenco dei collegati
+restituito per un Item comprende solo cartelle visibili al profilo;
+gli ID grezzi non vengono esposti nel DTO pubblico dell'Item.
+
+Spostare un Item in una cartella alla quale era già collegato la
+promuove a padre principale e rimuove il collegamento corrispondente.
+Spostare una cartella non modifica i collegamenti degli Item. La
+cancellazione ordinaria continua a essere bloccata se esistono figli
+con quella cartella come padre principale; gli Item soltanto collegati
+non sono figli principali e i loro riferimenti vengono rimossi dopo la
+cancellazione. La pulizia attraversa tutte le collection applicative,
+non soltanto gli Item visibili a chi ha cancellato la cartella.
+
+La scrittura del collegamento sul singolo Item è atomica, ma la pulizia
+che coinvolge più documenti o collection non è una transazione unica.
+Se si interrompe dopo la cancellazione, la riparazione rimuove riferimenti
+a cartelle mancanti, duplicati e riferimenti ridondanti al padre
+principale. Questo non rende atomiche le operazioni tra collection.
 
 ## Limiti delle garanzie
 

@@ -196,6 +196,70 @@ public class ItemManagerController {
     }
 
     /**
+     * Collega un item non cartella a un'altra cartella, senza toglierlo da quella principale.
+     *
+     * @param itemId   id dell'item
+     * @param folderId id della cartella in cui farlo comparire
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @PostMapping(value = "/hierarchy/links/{itemId}")
+    @Operation(description = "Collega un item non cartella a un'altra cartella: resta nella cartella principale e compare anche in questa")
+    public ResponseEntity<ResultResponse> linkHierarchyItem(HttpServletRequest request, @PathVariable String itemId,
+                                                             @RequestParam String folderId) {
+        return new ResponseEntity<>(new ResultResponse(null, service.linkHierarchyItem(itemId, folderId)), HttpStatus.OK);
+    }
+
+    /**
+     * Rimuove il collegamento fra un item e una cartella.
+     *
+     * @param itemId   id dell'item
+     * @param folderId id della cartella collegata
+     * @return ResponseEntity
+     */
+    @TrackTime
+    @DeleteMapping(value = "/hierarchy/links/{itemId}")
+    @Operation(description = "Rimuove il collegamento fra un item e una cartella; la cartella principale non cambia")
+    public ResponseEntity<ResultResponse> unlinkHierarchyItem(HttpServletRequest request, @PathVariable String itemId,
+                                                               @RequestParam String folderId) {
+        return new ResponseEntity<>(new ResultResponse(null, service.unlinkHierarchyItem(itemId, folderId)), HttpStatus.OK);
+    }
+
+    /**
+     * Altre cartelle in cui l'item è presente oltre a quella principale.
+     *
+     * @param itemId id dell'item
+     * @return ResponseEntity con l'elenco delle cartelle visibili al profilo
+     */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/linkedFolders/{itemId}")
+    @Operation(description = "Restituisce le altre cartelle, visibili al profilo, in cui l'item è presente oltre a quella principale")
+    public ResponseEntity<ResultResponse> getHierarchyLinkedFolders(HttpServletRequest request, @PathVariable String itemId) {
+        return new ResponseEntity<>(new ResultResponse(null, service.getHierarchyLinkedFolders(itemId)), HttpStatus.OK);
+    }
+
+    /**
+     * «Togli dalla cartella»: collocazione principale = l'item va alla radice; collegamento = si
+     * rimuove solo il collegamento.
+     *
+     * @param itemId         id dell'item
+     * @param folderId       cartella da cui toglierlo
+     * @param expected       PRIMARY o LINK: ciò che l'utente ha confermato; se la situazione è cambiata, conflitto
+     * @param collectionName collection dell'item
+     * @return ResponseEntity con removed = PRIMARY oppure LINK
+     */
+    @TrackTime
+    @PostMapping(value = "/hierarchy/remove/{itemId}")
+    @Operation(description = "Toglie un item da una cartella senza cancellarlo: alla radice se la cartella è la principale, altrimenti rimuove il collegamento")
+    public ResponseEntity<ResultResponse> removeFromHierarchyFolder(HttpServletRequest request, @PathVariable String itemId,
+                                                                     @RequestParam String folderId,
+                                                                     @RequestParam(required = false) String expected,
+                                                                     @RequestHeader() String collectionName) {
+        return new ResponseEntity<>(new ResultResponse(null,
+                service.removeFromHierarchyFolder(itemId, folderId, collectionName, expected)), HttpStatus.OK);
+    }
+
+    /**
      * Istanze esistenti inseribili in una cartella.
      *
      * @param parentId id della cartella
@@ -204,7 +268,7 @@ public class ItemManagerController {
      */
     @TrackTime
     @GetMapping(value = "/hierarchy/insertCandidates/{parentId}")
-    @Operation(description = "Cerca le istanze esistenti dei tipi ammessi e aggiungibili nella cartella, escluse quelle già presenti")
+    @Operation(description = "Cerca le istanze esistenti dei tipi ammessi e aggiungibili nella cartella, escluse quelle già presenti (collocazione principale o collegamento)")
     public ResponseEntity<ResultResponse> searchHierarchyInsertCandidates(HttpServletRequest request, @PathVariable String parentId,
                                                                            @RequestParam(required = false) String q) {
         String query = q == null ? "" : q.trim();

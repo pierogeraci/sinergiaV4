@@ -105,6 +105,12 @@ public class Item {
         return ancestors != null ? ancestors : new java.util.ArrayList<>();
     }
 
+    /** Cartelle aggiuntive collegate; non include il padre principale. */
+    public java.util.List<ObjectId> getSinergiaLinkedFolderIds() {
+        java.util.List<ObjectId> linkedFolderIds = this.itemDTO.getSinergiaLinkedFolderIds();
+        return linkedFolderIds != null ? linkedFolderIds : new java.util.ArrayList<>();
+    }
+
     /** Id del modello di entità in esadecimale; {@code null} se assente. */
     public String getSinergiaEntityModelIdHex() {
         ObjectId id = getSinergiaEntityModelId();

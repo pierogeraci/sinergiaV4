@@ -1,0 +1,66 @@
+{
+  "format": "sinergia-client-binary-update-v1",
+  "createdAt": "2026-12-01T20:14:58.689511+00:00",
+  "engineFolderScopeLimit": null,
+  "uiFolderScopeLimitUnchanged": 50,
+  "files": {
+    "runtime/jars/log-manager.jar": {
+      "sha256": "b576f7ce12a6dcd1b447509e873ee04b2065c82016b03eb723ee9041c3b79e0e",
+      "bytes": 66823706
+    },
+    "runtime/jars/communicator.jar": {
+      "sha256": "c3089a3a9631578013e6907423bb9f26aad530b37120d19f4a451d7afc1f7018",
+      "bytes": 67240585
+    },
+    "runtime/jars/sinergia-user-manager.jar": {
+      "sha256": "c3c9342681fc0ab6e252242fc4f7148671d843e75e8994891ca662780b5d3549",
+      "bytes": 65647669
+    },
+    "runtime/jars/sinergia-configurator.jar": {
+      "sha256": "23b261918a49bb4a0a37c02fe8021617cebd3eb54e518a85b13d8898fdfcfacf",
+      "bytes": 65489130
+    },
+    "runtime/jars/sinergia-entity.jar": {
+      "sha256": "2b529de86903b6975d4d82aa3cb4aa0845a13ad1140c8fdf5ef122273225ee2f",
+      "bytes": 62473367
+    },
+    "runtime/jars/sinergia-engine.jar": {
+      "sha256": "ac4f60588b70f2bcbf1610c53a8347d71184d5e4e3da53bbaf3406ce05cbd1a8",
+      "bytes": 85683893
+    },
+    "runtime/jars/sinergia-core.jar": {
+      "sha256": "0a5692bb795e0035cebed97a4de42f42583b28386fd2b38ff9760cf59220b011",
+      "bytes": 49952340
+    },
+    "runtime/jars/sinergia-api.jar": {
+      "sha256": "716c755a3aca741d16e7d4cf7db12b4cc70887bfb94f669d67a995db108dfc82",
+      "bytes": 57576072
+    },
+    "runtime/jars/sinergia-utils.jar": {
+      "sha256": "00fe988ba09882e8bfe810edbc844a9dfc5fc0135bb112c026309a2265eef00c",
+      "bytes": 38614
+    },
+    "runtime/maven/it/csa/sinergia/utils/sinergia-utils/1.0.0/sinergia-utils-1.0.0.jar": {
+      "sha256": "00fe988ba09882e8bfe810edbc844a9dfc5fc0135bb112c026309a2265eef00c",
+      "bytes": 38614
+    },
+    "runtime/maven/it/csa/sinergia/utils/sinergia-utils/1.0.0/sinergia-utils-1.0.0.pom": {
+      "sha256": "cda3c4f87ef847ba0c36578851b5f7eef78aeb3dfeddc009e98294fcde231d83",
+      "bytes": 2273
+    }
+  },
+  "referenceFiles": {
+    "compiled-client-reference/sinergia-client.jar": {
+      "sha256": "e4545c545e1b2a1313f444c1c0cfa51af2d02ce2ad5bb61b5c818b053ae90c4b",
+      "bytes": 64508562
+    },
+    "compiled-client-reference/sinergia-client-doc.jar": {
+      "sha256": "352dfa04c0fe5138c353e9352e59e00f6914660ee728be8c6b7e50611165fc30",
+      "bytes": 64534723
+    },
+    "compiled-client-reference/sinergia-client-api.jar": {
+      "sha256": "b2bd75ecf825167cbe10bfeb07e2374ad68151b9b7e06cbc0838b53f431c8591",
+      "bytes": 19675340
+    }
+  }
+}

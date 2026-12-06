@@ -1,0 +1,5 @@
+// Per-breakpoint field order (variables set by orderStyle()); mobile-first cascade.
+.zs-ordered { order: var(--zs-order-xs, 0); }
+@media (min-width: 576px) { .zs-ordered { order: var(--zs-order-sm, var(--zs-order-xs, 0)); } }
+@media (min-width: 768px) { .zs-ordered { order: var(--zs-order-md, var(--zs-order-sm, var(--zs-order-xs, 0))); } }
+@media (min-width: 992px) { .zs-ordered { order: var(--zs-order-lg, var(--zs-order-md, var(--zs-order-sm, var(--zs-order-xs, 0)))); } }

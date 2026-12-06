@@ -1,0 +1,49 @@
+<div class="eu-dialog sinergia--tag-dialog__width">
+  <header class="eu-dialog-head">
+    <div>
+      <span class="eu-card-kicker">TAG</span>
+      <h2>{{'sinergia-client.title-tag-dialog' | translate}}</h2>
+      <p>Seleziona i tag del record oppure creane uno nuovo.</p>
+    </div>
+    <button type="button" class="eu-icon-button" mat-dialog-close aria-label="Chiudi"><mat-icon>close</mat-icon></button>
+  </header>
+
+  <div class="eu-dialog-body">
+    <!-- ricerca o nuovo tag -->
+    <label class="eu-search-input">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input type="text" [(ngModel)]="searchedValue" placeholder="Cerca o scrivi un nuovo tag"
+             aria-label="Cerca o scrivi un nuovo tag" (keydown.enter)="canAddTag && searchedValue && tagListLoop() && insertTag()">
+    </label>
+
+    <button type="button" class="eu-tag-create" *ngIf="canAddTag && searchedValue && tagListLoop()" (click)="insertTag()">
+      <mat-icon aria-hidden="true">add</mat-icon> Crea il tag «{{searchedValue}}»
+    </button>
+
+    <!-- elenco -->
+    <div *ngIf="!isLoading && getTagList().length !== 0" class="eu-tag-list zs-scrollbar" role="group" aria-label="Tag disponibili">
+      <!-- Un tag già associato si può togliere solo con il permesso di rimozione,
+           uno non associato si può spuntare solo con il permesso di aggiunta. -->
+      <mat-checkbox *ngFor="let tag of getTagList()" [checked]="tag.checked" color="primary"
+                    [disabled]="!canToggleTag(tag)"
+                    (change)="tag.checked = !tag.checked">{{tag.name}}</mat-checkbox>
+    </div>
+    <p class="eu-empty-note" *ngIf="!isLoading && getTagList().length === 0">
+      {{searchedValue ? 'Nessun tag corrisponde alla ricerca.' : 'Nessun tag disponibile.'}}
+    </p>
+
+    <div class="eu-dialog-loading" *ngIf="isLoading">
+      <mat-progress-spinner strokeWidth="2" [diameter]="32" color="primary" mode="indeterminate"></mat-progress-spinner>
+    </div>
+  </div>
+
+  <footer class="eu-dialog-actions">
+    <button type="button" class="eu-outline-button" (click)="clearNewInputSearch()">
+      {{searchedValue ? 'Svuota ricerca' : 'Annulla'}}
+    </button>
+    <button type="button" class="eu-primary-button" [disabled]="getTagList().length === 0 || enableAddTagButton()"
+            (click)="addTagToList()">
+      <mat-icon aria-hidden="true">check</mat-icon> Aggiorna tag
+    </button>
+  </footer>
+</div>

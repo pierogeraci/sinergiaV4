@@ -471,6 +471,20 @@ public class ItemController {
         return itemUseCase.getBreadcrumb(itemId, tenantId, currentUserInfo);
     }
 
+    @GetMapping("/item/hierarchy/linkedFolders/{itemId}")
+    @Operation(summary = "Presente anche in", description = "Restituisce le cartelle collegate all'item (esclusa la principale) che il profilo corrente può vedere")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Cartelle collegate ottenute", content = @Content(schema = @Schema(implementation = List.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public List<HierarchyNodeDTO> getLinkedFolders(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String itemId) throws CloneNotSupportedException {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemUseCase.getLinkedFolders(itemId, tenantId, currentUserInfo);
+    }
+
     @PostMapping("/item/hierarchy/move/{itemId}")
     @Operation(summary = "Sposta un item", description = "Cambia il padre di un item nella gerarchia a cartelle e riallinea l'intero sottoalbero. Senza newParentId, sposta l'item alla radice.")
     @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Item spostato", content = @Content(schema = @Schema(implementation = ItemDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
@@ -485,6 +499,36 @@ public class ItemController {
         Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
         Item moved = itemHierarchyMoveUseCase.moveItem(itemId, newParentId, tenantId, currentUserInfo);
         return moved.getItemDTO();
+    }
+
+    @PostMapping("/item/hierarchy/links/{itemId}")
+    @Operation(summary = "Collega un item a una cartella", description = "Aggiunge una cartella collegata a un item non cartella, senza cambiare il padre principale. Idempotente.")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Item collegato", content = @Content(schema = @Schema(implementation = ItemDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public ItemDTO linkItemToFolder(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String itemId,
+            @RequestParam String folderId) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemHierarchyMoveUseCase.linkItemToFolder(itemId, folderId, tenantId, currentUserInfo).getItemDTO();
+    }
+
+    @DeleteMapping("/item/hierarchy/links/{itemId}")
+    @Operation(summary = "Scollega un item da una cartella", description = "Rimuove una cartella collegata da un item. Idempotente.")
+    @ApiResponses(value = {@ApiResponse(responseCode = CODE_201, description = "Item scollegato", content = @Content(schema = @Schema(implementation = ItemDTO.class))), @ApiResponse(responseCode = CODE_409, description = DESCRIPTION_CODE_409, content = @Content(schema = @Schema(implementation = BusinessRuleViolationException.class)))})
+    public ItemDTO unlinkItemFromFolder(
+            @RequestHeader(X_TENANT_ID) String tenantId,
+            @RequestHeader(X_GROUP_ID) String currentGroup,
+            @RequestHeader(X_ROLE_ID) String currentRole,
+            @RequestHeader(X_PROFILE_ID) String currentProfile,
+            @RequestHeader(X_USERNAME) String currentUser,
+            @PathVariable String itemId,
+            @RequestParam String folderId) {
+        Map<String, Object> currentUserInfo = createCurrentUserInfo(currentGroup, currentRole, currentProfile, currentUser);
+        return itemHierarchyMoveUseCase.unlinkItemFromFolder(itemId, folderId, tenantId, currentUserInfo).getItemDTO();
     }
 
     @PostMapping("/item/hierarchy/repair")

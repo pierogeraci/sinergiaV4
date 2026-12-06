@@ -1,0 +1,36 @@
+{
+  "viewports": [
+    {
+      "width": 1400,
+      "emptyCriteria": true,
+      "criterion": true,
+      "count": 5,
+      "rows": 5,
+      "summary": true,
+      "restore": true,
+      "reset": true,
+      "dimensions": {
+        "chip": 236,
+        "document": 1400,
+        "viewport": 1400
+      }
+    },
+    {
+      "width": 390,
+      "emptyCriteria": true,
+      "criterion": true,
+      "count": 5,
+      "rows": 5,
+      "summary": true,
+      "restore": true,
+      "reset": true,
+      "dimensions": {
+        "chip": 236,
+        "document": 559,
+        "viewport": 390
+      }
+    }
+  ],
+  "recordsUnchanged": true,
+  "errors": []
+}

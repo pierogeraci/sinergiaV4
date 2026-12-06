@@ -143,6 +143,15 @@
                   </ng-container>
                 </div>
 
+                <div class="eu-record-folders" *ngIf="item.id !== 'create_new' && linkedFolders.length" data-testid="linked-folders">
+                  <mat-icon aria-hidden="true">link</mat-icon>
+                  <b>{{ 'sinergia-widget-item.header.also-in' | translate }}</b>
+                  <ng-container *ngFor="let folder of linkedFolders; let last = last; trackBy: trackLinkedFolder">
+                    <a href="javascript:void(0)" (click)="openLinkedFolder(folder, $event)"
+                       [matTooltip]="'sinergia-widget-item.header.also-in-open' | translate">{{ folder.title || ('sinergia-client.folders.untitled' | translate) }}</a><span *ngIf="!last" aria-hidden="true">,</span>
+                  </ng-container>
+                </div>
+
               </div>
             </div>
 

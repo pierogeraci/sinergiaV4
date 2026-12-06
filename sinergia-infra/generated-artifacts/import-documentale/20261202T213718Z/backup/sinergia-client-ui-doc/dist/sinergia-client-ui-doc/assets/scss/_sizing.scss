@@ -1,0 +1,360 @@
+/* HEIGTH & WIDTH */
+
+/**********  WORKPLACE  **********/
+
+/*height of the widget container - small*/
+.workplace__container-widget-height--smaller {
+  height: 264px;
+}
+/*height of the widget container - large*/
+.workplace__container-widget-height--bigger {
+  /*height: 504px;*/
+  height: calc(100vh - 480px);
+}
+
+/*Detail container width above the table*/
+
+.workplace__favorite-details--width{
+    max-width: calc(100% - 350px) !important;
+}
+
+/*height of the div container entity */
+
+sinergia-workplace .sinergia__height-sidenv-container {
+  height: calc(100% - 125px) !important;
+}
+
+@-moz-document url-prefix() {
+  sinergia-workplace .sinergia__height-sidenv-container {
+    height: calc(100% - 125px) !important;
+  }
+}
+
+/* height - use in asset preview */
+
+.zs__height-container--preview {
+  height: calc(100vh - 120px) !important;
+}
+
+.sinergia-widget-restore-asset-dialog__container{
+  width: 320px;
+}
+
+/* height - use in note list */
+
+.sinergia__max-height-container-notelist{
+  height: calc(100% - 170px) !important;
+}
+
+/* Sizing height -width  */
+
+.zs-size--36{
+  height: 36px !important;
+  width: 36px !important;
+}
+
+.zs-size--40{
+  height: 40px !important;
+  width: 40px !important;
+}
+
+.zs-size--42{
+  height: 42px !important;
+  width: 42px !important;
+}
+
+.zs-size--48{
+  height: 48px !important;
+  width: 48px !important;
+}
+
+/* use in the logo and icon APP in navbar */
+.zs-width--40 {
+  width: 40px !important;
+}
+
+.zs-width--42{
+  width: 42px !important;
+}
+
+.zs-width--44{
+  width: 44px !important;
+}
+
+.zs-width--48{
+  width: 48px !important;
+}
+
+.zs-width--64{
+  width: 64px !important;
+}
+
+/* Use in button select */
+.zs-width--200 {
+  width: 200px;
+  max-width: 200px !important;
+}
+
+/* Use in widget note preview after delete */
+.zs-width--210 {
+  width: 210px;
+}
+
+/* Use in sidenav related items */
+.zs-width--320 {
+  width: 320px !important;
+}
+
+/* Use in chips in the bar nav Item View  */
+
+.zs-width-max--120{
+  max-width: 120px;
+}
+
+.zs-width-max--175{
+  max-width: 175px;
+}
+
+.zs-width-max--250{
+  max-width: 250px;
+}
+
+.zs-width-max--320{
+  max-width: 320px;
+}
+
+/* Use in widget note - create - title  */
+.zs-max-width--350 {
+  max-width: 350px;
+}
+
+/* Use in assets filter-table  */
+.zs-max-width--400 {
+  max-width: 400px;
+}
+
+.zs-min-width--600{
+  min-width: 600px;
+}
+
+/* Use in input advanced search */
+.zs-width--567 {
+  width: 567px !important;
+}
+
+/* use in the logo */
+
+.zs-height--32 {
+  height: 32px !important;
+}
+
+.zs-height--36 {
+  height: 36px !important;
+}
+
+.zs-height--40 {
+  height: 40px !important;
+}
+
+.zs-height--42 {
+  height: 42px !important;
+}
+
+.zs-height--48{
+  height: 48px !important;
+}
+
+.zs-height--52 {
+  height: 52px !important;
+}
+
+.zs-height--56 {
+  height: 56px !important;
+}
+
+.zs-height--64 {
+  height: 64px !important;
+}
+
+.zs-height--72 {
+  height: 72px !important;
+}
+
+.zs-height--80 {
+  height: 80px !important;
+}
+
+.zs-height--108 {
+  height: 108px !important;
+}
+
+.zs-height--200 {
+  height: 200px !important;
+}
+
+/* use in bar item view for TAG-chiplist */
+.zs-height-max--72 {
+  max-height: 72px !important;
+}
+
+/* use in add Item */
+.zs-height-max--220{
+  max-height: 220px;
+}
+
+/* use in list profile */
+.zs-height-max--265{
+  max-height: 265px;
+}
+
+/* use in note attach */
+.zs-height-max--350{
+  max-height: 350px;
+}
+
+/* use in notifications cotainer */
+.zs-height-max--496{
+  max-height: 496px;
+}
+
+/* use in add Item */
+.zs-height-max--600{
+  max-height: 600px;
+}
+
+/* use in widget news */
+.zs-height-min--118{
+  min-height: 118px;
+}
+
+/* width used for dialog app navigation */
+.zs-dialog-width--s{
+  width: 400px;
+}
+
+/* width used for dialog app launcher */
+.zs-dialog-width--m {
+  width: 576px;
+}
+
+/**********  SIDENAV  **********/
+
+
+@-moz-document url-prefix() {
+  .sinergia-widget-entity .sinergia__height-sidenv-container {
+    height: calc(100% - 104px) !important;
+  }
+
+  sinergia-widget-item .sinergia-item-details__content-container {
+    height: 100% !important;
+  }
+
+}
+
+// todo da rimuovere classe sinergia__height-sidenv-container e inserire quelle specifiche per  ogni componente
+.sinergia__height-sidenv-container {
+  height:calc(100% - 104px) !important;
+}
+
+// height entity component
+.sinergia__height-sidenv-container-entity {
+  height:calc(100% - 119.5px) !important;
+}
+
+/********* ICONS SIZE *********/
+
+.zs-icon__size--xs {
+  font-size: 20px;
+}
+
+.zs-icon__size--sm {
+  font-size: 22px;
+}
+
+.zs-icon__size--md {
+  font-size: 24px;
+}
+
+.zs-icon__size--lg {
+  font-size: 32px;
+}
+
+.zs-icon__size--xl {
+  font-size: 40px;
+}
+
+.zs-icon__size--xxl {
+  font-size: 48px;
+}
+
+/********* IMAGES BACKGROUND SIZE *********/
+
+.zs-img__bg-size--cover{
+  background-size: cover;
+  -moz-background-size: cover;
+  -webkit-background-size: cover;
+  -o-background-size: cover;
+  image-rendering: -moz-crisp-edges;
+  image-resolution: from-image;
+}
+
+.zs-img__b-bg-size--contain {
+  background-size: contain;
+}
+
+.zs-profile__circle-rounded--46 {
+  height: 46px !important;
+  width: 46px !important;
+  border-radius: 50%;
+}
+
+/* use in the profile in dialog */
+
+.zs-profile__circle-rounded--72 {
+  height: 72px !important;
+  width: 72px !important;
+  border-radius: 50%;
+}
+
+.zs-profile__circle-rounded--80 {
+  height: 80px !important;
+  width: 80px !important;
+  border-radius: 50%;
+}
+
+/* use in the icon circle in workplace */
+
+.zs-box-sizing--unset {
+  box-sizing: unset;
+}
+
+/********* DATA PICKER *********/
+
+.zs-data-picker__input-w-100 {
+  width: 100px;
+}
+
+.zs-data-picker__input-w-120 {
+  width: 120px;
+}
+
+.zs-data-picker__input-w-180 {
+  width: 180px;
+}
+
+.zs-data-picker__list-w-120 {
+  width: 120px;
+}
+
+.zs-data-picker__list-w-178 {
+  width: 178px;
+}
+
+.zs-data-picker__list-h-180 {
+  height: 180px;
+}
+
+
+sinergia-lookup-create-new .sinergia-item-details__content-container {
+  height: calc(100vh - 255px) !important;
+}

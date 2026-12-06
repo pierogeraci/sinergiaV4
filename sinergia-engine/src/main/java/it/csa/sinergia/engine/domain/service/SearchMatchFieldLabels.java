@@ -15,7 +15,12 @@ import java.util.regex.Pattern;
  */
 final class SearchMatchFieldLabels {
 
-    record Field(String name, Multilingual label) {}
+    /** {@code visibilityKey}: nome della proprietà che il profilo deve poter leggere. */
+    record Field(String name, Multilingual label, String visibilityKey) {
+        Field(String name, Multilingual label) {
+            this(name, label, name);
+        }
+    }
 
     private SearchMatchFieldLabels() {}
 
@@ -41,18 +46,28 @@ final class SearchMatchFieldLabels {
 
     static List<Multilingual> matchingFields(Map<String, Object> data, List<String> visible,
                                               List<Field> fields, Pattern searchPattern) {
-        if (data == null || fields == null || searchPattern == null) {
+        return matchingFields(data, visible, fields, searchPattern == null ? null : List.of(searchPattern));
+    }
+
+    /** Campi leggibili che contengono almeno uno dei termini cercati. */
+    static List<Multilingual> matchingFields(Map<String, Object> data, List<String> visible,
+                                              List<Field> fields, List<Pattern> searchPatterns) {
+        if (data == null || fields == null || searchPatterns == null || searchPatterns.isEmpty()) {
             return List.of();
         }
         LinkedHashSet<Multilingual> matches = new LinkedHashSet<>();
         for (Field field : fields) {
             // The title is already shown to the user in the result row. Other field names
             // must not reveal a match in a property the user cannot read.
-            if (!"title".equals(field.name()) && (visible == null || !visible.contains(field.name()))) {
+            if (!"title".equals(field.name()) && (visible == null || !visible.contains(field.visibilityKey()))) {
                 continue;
             }
-            if (matchesPath(data, field.name().split("\\."), 0, searchPattern)) {
-                matches.add(field.label());
+            String[] path = field.name().split("\\.");
+            for (Pattern searchPattern : searchPatterns) {
+                if (matchesPath(data, path, 0, searchPattern)) {
+                    matches.add(field.label());
+                    break;
+                }
             }
         }
         return new ArrayList<>(matches);
@@ -68,9 +83,30 @@ final class SearchMatchFieldLabels {
             return false;
         }
         if (index == path.length) {
-            return value instanceof String text && pattern.matcher(text).find();
+            return scalarTexts(value).stream().anyMatch(text -> pattern.matcher(text).find());
         }
         return value instanceof Map<?, ?> map
                 && matchesPath(map.get(path[index]), path, index + 1, pattern);
+    }
+
+    /** Forme testuali di uno scalare: mai di un documento annidato. */
+    private static List<String> scalarTexts(Object value) {
+        if (value instanceof String text) {
+            // Le date sono salvate come testo ISO: si aggiunge la forma giorno/mese/anno.
+            if (text.matches("\\d{4}-\\d{2}-\\d{2}T.*")) {
+                return List.of(text, text.substring(8, 10) + "/" + text.substring(5, 7) + "/" + text.substring(0, 4));
+            }
+            return List.of(text);
+        }
+        if (value instanceof Number number) {
+            String plain = new java.math.BigDecimal(number.toString()).stripTrailingZeros().toPlainString();
+            return List.of(plain);
+        }
+        if (value instanceof java.util.Date date) {
+            java.time.OffsetDateTime utc = date.toInstant().atOffset(java.time.ZoneOffset.UTC);
+            return List.of(utc.toString(),
+                    utc.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")));
+        }
+        return List.of();
     }
 }

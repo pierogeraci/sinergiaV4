@@ -17,10 +17,12 @@ import java.util.List;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.INSTANCES;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.FIELD_ZOON_PARENT_ID;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.FIELD_ZOON_ANCESTORS;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.FIELD_ZOON_LINKED_FOLDER_IDS;
 
 /**
  * Crea, ad ogni riavvio, gli indici Mongo che rendono interrogabile la gerarchia a cartelle
- * ({@code sinergiaParentId} per i figli diretti, {@code sinergiaAncestors} per il sottoalbero) su ogni
+ * ({@code sinergiaParentId} per i figli diretti, {@code sinergiaAncestors} per il sottoalbero,
+ * {@code sinergiaLinkedFolderIds} per i collegamenti a cartelle aggiuntive) su ogni
  * collection {@code <entityName>Instances} delle entità applicative (esclude le entità di
  * sistema, come già fa la tendina "Tipo di contenuto" — vedi {@code SinergiaEntityService.getContents}).
  *
@@ -74,6 +76,7 @@ public class ItemHierarchyIndexStartupRunner {
             try {
                 mongoDbOutputPort.ensureAscendingIndex(FIELD_ZOON_PARENT_ID, tenantId, collectionName);
                 mongoDbOutputPort.ensureAscendingIndex(FIELD_ZOON_ANCESTORS, tenantId, collectionName);
+                mongoDbOutputPort.ensureAscendingIndex(FIELD_ZOON_LINKED_FOLDER_IDS, tenantId, collectionName);
                 successCount++;
             } catch (Exception e) {
                 failCount++;

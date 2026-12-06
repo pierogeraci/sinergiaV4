@@ -1,0 +1,15 @@
+{
+  "postgresDatabasesRestored": 3,
+  "mongoDatabasesRestored": 2,
+  "logicalContentVerified": true,
+  "unavailableWorkflowPackages": 26,
+  "workflowPackagesRebuilt": 0,
+  "allStoredInstancesHaveAvailablePackages": true,
+  "clientApiBuildVerified": true,
+  "unitTestsPassed": 26,
+  "isolatedDatabaseTestsPassed": 2,
+  "archiveInventoryAndChecksumsVerified": true,
+  "fullDownloadSha256Verified": true,
+  "newProjectCreated": false,
+  "fullNewStackStarted": false
+}

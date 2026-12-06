@@ -36,9 +36,14 @@ import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode
 import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_PARENT_NOT_FOUND_ERROR_CODE;
 import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_SOURCE_NOT_FOUND_ERROR_CODE;
 import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.RESOURCE_ITEM_NOT_FOUND_ERROR_CODE;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_ALREADY_PRIMARY_ERROR_CODE;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_ITEM_IS_FOLDER_ERROR_CODE;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_LIMIT_EXCEEDED_ERROR_CODE;
+import static it.csa.sinergia.engine.domain.exception.BusinessExceptionErrorCode.BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_TARGET_NOT_FOLDER_ERROR_CODE;
 import static it.csa.sinergia.engine.domain.model.search.SearchLogicalCondition.AND;
 import static it.csa.sinergia.engine.domain.model.search.SearchOperationType.EQ;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.FIELD_ZOON_ANCESTORS;
+import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.FIELD_ZOON_LINKED_FOLDER_IDS;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.INSTANCES;
 import static it.csa.sinergia.engine.domain.utils.ConstEntityProperty.PROPERTY_ENTITY_NAME;
 import static it.csa.sinergia.engine.infrastructure.codengine.utils.ConstCodeEngine.CURRENT_USER;
@@ -66,8 +71,143 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
     @Value("${sinergia.engine.config.hierarchy.max-depth}")
     private int hierarchyMaxDepth;
 
+    /** Numero massimo di cartelle collegate (oltre al padre principale) per item. */
+    @Value("${sinergia.engine.config.hierarchy.max-linked-folders:20}")
+    private int maxLinkedFolders;
+
     /** Un solo record trovato per volta durante il fan-out: documento più collection di provenienza. */
     private record ResolvedItem(ItemDocument document, String collectionName) {
+    }
+
+    @Override
+    public Item linkItemToFolder(String itemId, String folderId, String tenantId, Map<String, Object> currentUserInfo) {
+        List<String> candidates = resolveCandidateCollections(tenantId);
+        ResolvedItem source = resolveLinkSource(itemId, tenantId, candidates);
+        String sourceEntityName = resolveEntityName(source.document());
+        if (isFolderEntity(sourceEntityName, tenantId)) {
+            throw new BusinessRuleViolationException("A folder cannot be linked to additional folders: " + itemId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_ITEM_IS_FOLDER_ERROR_CODE);
+        }
+        ObjectId folderObjectId = parseFolderId(folderId);
+        ResolvedItem folder = findAcrossCollections(folderObjectId, tenantId, candidates);
+        String folderEntityName = folder != null ? resolveEntityName(folder.document()) : null;
+        SinergiaEntity folderEntity = folderEntityName != null
+                ? sinergiaEntityUseCase.findByNameLastVersion(folderEntityName, tenantId) : null;
+        if (folderEntity == null || !folderEntity.isSinergiaFolder()) {
+            throw new BusinessRuleViolationException("Link target is not a folder: " + folderId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_TARGET_NOT_FOLDER_ERROR_CODE);
+        }
+        if (folderObjectId.equals(source.document().getSinergiaParentId())) {
+            throw new BusinessRuleViolationException("Folder is already the primary parent of item: " + itemId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_ALREADY_PRIMARY_ERROR_CODE);
+        }
+        boolean admitted = folderEntity.getContents() != null && folderEntity.getContents().stream()
+                .filter(content -> Boolean.TRUE.equals(content.getByReference()))
+                .map(SinergiaContent::getContent)
+                .filter(Objects::nonNull)
+                .anyMatch(content -> Objects.equals(
+                        HierarchyContentResolver.name(content, tenantId, sinergiaEntityUseCase), sourceEntityName));
+        if (!admitted) {
+            throw new BusinessRuleViolationException("Entity '" + sourceEntityName
+                    + "' is not an admitted byReference content of folder entity '" + folderEntityName + "'",
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_TYPE_NOT_ADMITTED_ERROR_CODE);
+        }
+        List<ObjectId> current = source.document().getSinergiaLinkedFolderIds() != null
+                ? source.document().getSinergiaLinkedFolderIds() : new ArrayList<>();
+        if (current.contains(folderObjectId)) {
+            return itemDocumentMapper.outputObj2DomainObj(source.document());
+        }
+        if (current.size() >= maxLinkedFolders) {
+            throw new BusinessRuleViolationException("Maximum number of linked folders (" + maxLinkedFolders
+                    + ") exceeded for item: " + itemId, BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_LIMIT_EXCEEDED_ERROR_CODE);
+        }
+        ItemPermissionsDTO folderPermissions = itemUseCase.getEffectiveItemPermissions(
+                folderId, tenantId, folderEntityName + INSTANCES, currentUserInfo);
+        if (folderPermissions.getAddable() == null || !folderPermissions.getAddable().contains(sourceEntityName)) {
+            throw new BusinessRuleViolationException("Content type '" + sourceEntityName
+                    + "' is not addable by the current user on folder '" + folderId + "'",
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_ADDABLE_ERROR_CODE);
+        }
+        requireItemAccess(source, sourceEntityName, tenantId, currentUserInfo);
+
+        mongoDbOutputPort.addIdToField(source.document().getId(), folderObjectId, FIELD_ZOON_LINKED_FOLDER_IDS,
+                tenantId, source.collectionName(), currentUsername(currentUserInfo));
+        List<ObjectId> updated = new ArrayList<>(current);
+        updated.add(folderObjectId);
+        source.document().setSinergiaLinkedFolderIds(updated);
+        return itemDocumentMapper.outputObj2DomainObj(source.document());
+    }
+
+    @Override
+    public Item unlinkItemFromFolder(String itemId, String folderId, String tenantId, Map<String, Object> currentUserInfo) {
+        List<String> candidates = resolveCandidateCollections(tenantId);
+        ResolvedItem source = resolveLinkSource(itemId, tenantId, candidates);
+        ObjectId folderObjectId = parseFolderId(folderId);
+        List<ObjectId> current = source.document().getSinergiaLinkedFolderIds() != null
+                ? source.document().getSinergiaLinkedFolderIds() : new ArrayList<>();
+        if (!current.contains(folderObjectId)) {
+            // Idempotente: già non collegato.
+            return itemDocumentMapper.outputObj2DomainObj(source.document());
+        }
+        String sourceEntityName = resolveEntityName(source.document());
+        // Se la cartella non esiste più (o non è risolvibile) il collegamento è un residuo: si
+        // può togliere dopo aver verificato l'accesso all'item. Se esiste serve "removable".
+        ResolvedItem folder = findAcrossCollections(folderObjectId, tenantId, candidates);
+        String folderEntityName = folder != null ? resolveEntityName(folder.document()) : null;
+        if (folderEntityName != null) {
+            ItemPermissionsDTO folderPermissions = itemUseCase.getEffectiveItemPermissions(
+                    folderId, tenantId, folderEntityName + INSTANCES, currentUserInfo);
+            if (folderPermissions.getRemovable() == null || !folderPermissions.getRemovable().contains(sourceEntityName)) {
+                throw new BusinessRuleViolationException("Content type '" + sourceEntityName
+                        + "' is not removable by the current user from folder '" + folderId + "'",
+                        BUSINESS_RULE_VIOLATION_HIERARCHY_CONTENT_NOT_REMOVABLE_ERROR_CODE);
+            }
+        }
+        requireItemAccess(source, sourceEntityName, tenantId, currentUserInfo);
+        mongoDbOutputPort.removeIdFromField(source.document().getId(), folderObjectId, FIELD_ZOON_LINKED_FOLDER_IDS,
+                tenantId, source.collectionName(), currentUsername(currentUserInfo));
+        List<ObjectId> updated = new ArrayList<>(current);
+        updated.remove(folderObjectId);
+        source.document().setSinergiaLinkedFolderIds(updated);
+        return itemDocumentMapper.outputObj2DomainObj(source.document());
+    }
+
+    private ResolvedItem resolveLinkSource(String itemId, String tenantId, List<String> candidates) {
+        if (itemId == null || !ObjectId.isValid(itemId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        ResolvedItem source = findAcrossCollections(new ObjectId(itemId), tenantId, candidates);
+        if (source == null) {
+            throw new BusinessRuleViolationException("Hierarchy link source not found: " + itemId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_SOURCE_NOT_FOUND_ERROR_CODE);
+        }
+        return source;
+    }
+
+    private ObjectId parseFolderId(String folderId) {
+        if (folderId == null || !ObjectId.isValid(folderId)) {
+            throw new BusinessRuleViolationException("Link target is not a folder: " + folderId,
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_LINK_TARGET_NOT_FOLDER_ERROR_CODE);
+        }
+        return new ObjectId(folderId);
+    }
+
+    private boolean isFolderEntity(String entityName, String tenantId) {
+        SinergiaEntity entity = entityName != null ? sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId) : null;
+        return entity != null && entity.isSinergiaFolder();
+    }
+
+    /** Il profilo deve poter vedere l'item (ricerca con ACE, fail-closed). */
+    private void requireItemAccess(ResolvedItem source, String entityName, String tenantId, Map<String, Object> currentUserInfo) {
+        if (!itemUseCase.isItemAccessible(source.document().getId().toHexString(), entityName, tenantId, currentUserInfo)) {
+            throw new BusinessRuleViolationException("Item not accessible by the current user: " + source.document().getId(),
+                    BUSINESS_RULE_VIOLATION_HIERARCHY_SOURCE_NOT_FOUND_ERROR_CODE);
+        }
+    }
+
+    private String currentUsername(Map<String, Object> currentUserInfo) {
+        Object user = currentUserInfo != null ? currentUserInfo.get(CURRENT_USER) : null;
+        return user != null ? String.valueOf(user) : null;
     }
 
     @Override
@@ -224,6 +364,14 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
         String currentUser = currentUserInfo != null ? (String) currentUserInfo.get(CURRENT_USER) : null;
         source.document().setSinergiaParentId(newParentObjectId);
         source.document().setSinergiaAncestors(newAncestors);
+        // Spostare un item in una cartella già collegata la rende padre principale: il
+        // collegamento sparisce dall'elenco (un item non ha la stessa cartella nei due ruoli).
+        if (newParentObjectId != null && source.document().getSinergiaLinkedFolderIds() != null
+                && source.document().getSinergiaLinkedFolderIds().contains(newParentObjectId)) {
+            List<ObjectId> remaining = new ArrayList<>(source.document().getSinergiaLinkedFolderIds());
+            remaining.removeIf(newParentObjectId::equals);
+            source.document().setSinergiaLinkedFolderIds(remaining);
+        }
         if (currentUser != null) {
             source.document().setModificationUser(currentUser);
         }
@@ -285,8 +433,27 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
                 result.incrementRepaired();
             }
         }
-        log.info("ItemHierarchyMoveService: riparazione catene completata (tenant={}, ispezionati={}, riparati={}, orfani={}).",
-                tenantId, result.getInspected(), result.getRepaired(), result.getOrphanedItemIds().size());
+        for (ResolvedItem resolved : byId.values()) {
+            List<ObjectId> links = resolved.document().getSinergiaLinkedFolderIds();
+            if (links == null || links.isEmpty()) {
+                continue;
+            }
+            List<ObjectId> cleaned = new ArrayList<>();
+            for (ObjectId link : links) {
+                boolean folderExists = link != null && byId.containsKey(link.toHexString());
+                if (folderExists && !link.equals(resolved.document().getSinergiaParentId()) && !cleaned.contains(link)) {
+                    cleaned.add(link);
+                }
+            }
+            if (cleaned.size() != links.size()) {
+                resolved.document().setSinergiaLinkedFolderIds(cleaned);
+                mongoDbOutputPort.update(resolved.document(), tenantId, resolved.collectionName());
+                result.addLinkRepair(links.size() - cleaned.size());
+            }
+        }
+        log.info("ItemHierarchyMoveService: riparazione catene completata (tenant={}, ispezionati={}, riparati={}, orfani={}, collegamenti rimossi={}).",
+                tenantId, result.getInspected(), result.getRepaired(), result.getOrphanedItemIds().size(),
+                result.getLinksRemoved());
         return result;
     }
 
@@ -325,6 +492,14 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
         mongoDbOutputPort.logicalDelete(sourceId, tenantId, source.collectionName(), currentUser);
         deletedCount++;
 
+        // Prima le cancellazioni, poi la pulizia: i discendenti cancellati sono solo quelli
+        // principali (catena antenati); gli item soltanto collegati alle cartelle rimosse
+        // restano dove sono e perdono il collegamento.
+        List<ObjectId> deletedIds = new ArrayList<>();
+        deletedIds.add(sourceId);
+        descendants.forEach(descendant -> deletedIds.add(descendant.document().getId()));
+        HierarchyLinkCleanup.removeLinksTo(deletedIds, tenantId, sinergiaEntityUseCase, mongoDbOutputPort);
+
         log.info("ItemHierarchyMoveService: item {} cancellato (cascade={}, discendenti cancellati: {}).",
                 itemId, cascade, descendants.size());
         return deletedCount;
@@ -361,6 +536,11 @@ public class ItemHierarchyMoveService implements ItemHierarchyMoveUseCase {
     private String resolveEntityName(ItemDocument document) {
         Object entityNameObj = document.getData() != null ? document.getData().get(PROPERTY_ENTITY_NAME) : null;
         return entityNameObj != null ? String.valueOf(entityNameObj) : null;
+    }
+
+    @Override
+    public long removeLinksToDeletedFolders(java.util.Collection<ObjectId> folderIds, String tenantId) {
+        return HierarchyLinkCleanup.removeLinksTo(folderIds, tenantId, sinergiaEntityUseCase, mongoDbOutputPort);
     }
 
     @Override

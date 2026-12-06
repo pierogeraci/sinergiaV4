@@ -82,6 +82,7 @@ sinergia.engine:
       rule-task-profile-id: ${WORKFLOW_RULE_TASK_PROFILE_ID:}
     hierarchy:
       max-depth: ${HIERARCHY_MAX_DEPTH:20}
+      max-linked-folders: ${HIERARCHY_MAX_LINKED_FOLDERS:20}
 keycloak:
   server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8000}
   realm: ${KEYCLOAK_REALM:master}

@@ -1,0 +1,246 @@
+/*
+   ██████╗ ██████╗ ██╗      ██████╗ ██████╗ ███████╗
+  ██╔════╝██╔═══██╗██║     ██╔═══██╗██╔══██╗██╔════╝
+  ██║     ██║   ██║██║     ██║   ██║██████╔╝███████╗
+  ██║     ██║   ██║██║     ██║   ██║██╔══██╗╚════██║
+  ╚██████╗╚██████╔╝███████╗╚██████╔╝██║  ██║███████║
+   ╚═════╝ ╚═════╝ ╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚══════╝
+*/
+
+@import './variables';
+
+/********* COLOR APP *********/
+
+.zs-bg-app--pink {
+  background-color: $zs__color--pink !important;
+  color: $zs__color--white !important;
+}
+
+.zs-bg-app--blue {
+  background-color: $zs__color--blue !important;
+  color: $zs__color--white !important;
+}
+
+.zs-bg-app--green {
+  background-color: $zs__color--green !important;
+  color: $zs__color--white !important;
+}
+
+.zs-bg-app--cyan {
+  background-color: $zs__color--cyan !important;
+  color: $zs__color--white !important;
+}
+
+.zs-bg-app--red {
+  background-color: $zs__color-app--red !important;
+  color: $zs__color--white !important;
+}
+
+.zs-bg-app--gray {
+  background-color: $zs__color--gray !important;
+  color: $zs__color--white !important;
+}
+
+.zs-bg-app--orange {
+  background-color: $zs__color--orange !important;
+  color: $zs__color--white !important;
+}
+
+
+/********* COLORS BACKGROUND AND BUTOONS *********/
+
+.zs-bg-purple {
+  background-color: $zs__color--purple !important;
+}
+
+.zs-bg-red {
+  background-color: $zs__color--red !important;
+}
+
+.zs-bg-cherry {
+  background-color: $zs__color--cherry !important;
+}
+
+.zs-bg-orange {
+  background-color: $zs__color-bg--orange !important;
+}
+
+.zs-bg-yellow {
+  background-color: $zs__color--yellow !important;
+}
+
+.zs-bg-darkblue {
+  background-color: $zs__color--darkblue !important;
+}
+
+.bg-waterblue {
+  background-color: $zs__color--waterblue !important;
+}
+
+.zs-bg-azure {
+  background-color: $zs__color--azure !important;
+}
+
+.zs-bg-water {
+  background-color: $zs__color--water !important;
+}
+
+.zs-bg-aquagreen {
+  background-color: $zs__color--aquagreen !important;
+}
+
+
+/********* GRAY BACKGROUND AND BUTOONS *********/
+
+.zs-bg-carbongray {
+  background-color: $zs__color--carbongray !important;
+}
+
+.zs-bg-granite {
+  background-color: $zs__color--granite !important;
+}
+
+.zs-bg-aluminium {
+  background-color: $zs__color--aluminium !important;
+}
+
+.zs-bg-silver {
+  background-color: $zs__color--silver !important;
+}
+
+.zs-bg-platinum {
+  background-color: $zs__color--platinum !important;
+}
+
+.zs-bg-pearl {
+  background-color: $zs__color--pearl !important;
+}
+
+.zs-bg-mercury {
+  background-color: $zs__color--mercury !important;
+}
+
+.zs-bg-seashell {
+  background-color: $zs__color--seashell !important;
+}
+
+.zs-bg-whitesmoke {
+  background-color: $zs__color--whitesmoke !important;
+}
+
+.zs-bg-ghostwhite {
+  background-color: $zs__color--ghostwhite !important;
+}
+
+.zs-bg-white {
+  background-color: $zs__color--white !important;
+}
+
+.zs-bg-asphalt {
+  background-color: $zs__color--asphalt !important;
+}
+
+.zs-bg-overlay {
+  background-color: $zs__bg-color--overlay !important;
+}
+
+/********* TABLE EDGE COLORS AND BAR COLORS *********/
+
+.zs-border-fuscousgrey {
+  border-color: $zs__color--fuscousgrey !important;
+}
+
+.zs-border-darkblue {
+  border-color: $zs__color--darkblue !important;
+}
+
+.zs-border-azure{
+  border-color: $zs__color--azure !important;
+}
+
+.zs-border-sokeygrey {
+  border-color: $zs__color--sokeygrey !important;
+}
+
+.zs-border-whitesmoke {
+  border-color: $zs__color--whitesmoke !important;
+}
+
+.zs-border-platinum {
+  border-color: $zs__color-bar--platinum !important;
+}
+
+.zs-border-white {
+  border-color: $zs__color--white !important;
+}
+
+.zs-border-asphalt {
+  border-color: $zs__color--asphalt !important;
+
+}
+
+/********* TEXT COLOR *********/
+
+.zs-text-color--aquagreen {
+  color: $zs__color--aquagreen !important;
+}
+
+.zs-text-color--dark {
+  color: $zs__color--dark !important;;
+}
+
+.zs-text-color--darkgray {
+  color: $zs__color--darkgrey !important;
+}
+
+.zs-text-color--cloudygrey {
+  color: $zs__color--cloudgrey !important;
+}
+
+.zs-text-color--carbongray {
+  color: $zs__color--carbongray !important;
+}
+
+.zs-text-color--warmgrey {
+  color: $zs__color--warmgrey !important;;
+}
+
+.zs-text-color--alluminium {
+  color: $zs__color--smokegrey !important;
+}
+
+.zs-text-color--white {
+  color: $zs__color--white !important;
+}
+
+.zs-text-color--darkblue {
+  color: $zs__color--darkblue !important;
+}
+
+.zs-text-color--electricblue {
+  color: $zs__color--electricblue !important;
+}
+
+.zs-text-color--cyan {
+  color: $zs__color-text--cyan !important;
+}
+
+.zs-text-color--waterblue {
+  color: $zs__color--waterblue !important;
+}
+
+.zs-text-color--purple {
+  color: $zs__color-text--purple !important;
+}
+
+.zs-text-color--red {
+  color: $zs__color-text--red !important;
+}
+
+.zs-text-color--orange {
+  color: $zs__color-bg--orange !important;
+}
+
+.zs-text-color--asphalt {
+  color: $zs__color--asphalt !important;
+}

@@ -244,6 +244,30 @@ public class ItemController {
         return new ResponseEntity<>(service.moveHierarchyItem(itemId, newParentId, collectionName), HttpStatus.OK);
     }
 
+    /** Collega un item non cartella a un'altra cartella, senza cambiare il padre principale. */
+    @TrackTime
+    @PostMapping(value = "/hierarchy/links/{itemId}")
+    @Operation(description = "Collega un item non cartella a un'altra cartella, senza cambiare il padre principale")
+    public ResponseEntity<Object> linkHierarchyItem(@PathVariable String itemId, @RequestParam String folderId) {
+        return new ResponseEntity<>(service.linkHierarchyItem(itemId, folderId), HttpStatus.OK);
+    }
+
+    /** Rimuove il collegamento fra un item e una cartella. */
+    @TrackTime
+    @DeleteMapping(value = "/hierarchy/links/{itemId}")
+    @Operation(description = "Rimuove il collegamento fra un item e una cartella")
+    public ResponseEntity<Object> unlinkHierarchyItem(@PathVariable String itemId, @RequestParam String folderId) {
+        return new ResponseEntity<>(service.unlinkHierarchyItem(itemId, folderId), HttpStatus.OK);
+    }
+
+    /** Altre cartelle, visibili al profilo, in cui l'item è presente oltre a quella principale. */
+    @TrackTime
+    @GetMapping(value = "/hierarchy/linkedFolders/{itemId}")
+    @Operation(description = "Restituisce le altre cartelle, visibili al profilo, in cui l'item è presente oltre a quella principale")
+    public ResponseEntity<Object> getHierarchyLinkedFolders(@PathVariable String itemId) {
+        return new ResponseEntity<>(service.getHierarchyLinkedFolders(itemId), HttpStatus.OK);
+    }
+
     /**
      * {@value ConstantsDoc#DOC_GET_ITEMS_VERSIONS}
      *

@@ -1,0 +1,73 @@
+<h3 class="fd-title">{{ 'sinergia-client.folders.detail.general' | translate }}</h3>
+<table class="fd-kv">
+  <tbody>
+    <tr><th scope="row">{{ 'sinergia-client.folders.detail.name' | translate }}</th><td>{{ item?.title || node.title }}</td></tr>
+    <tr><th scope="row">{{ 'sinergia-client.folders.detail.type' | translate }}</th><td>{{ entityLabel }}</td></tr>
+    <tr><th scope="row">{{ 'sinergia-client.folders.info.id' | translate }}</th><td><span class="fd-mono">{{ node.id }}</span></td></tr>
+    <tr>
+      <th scope="row">{{ 'sinergia-client.folders.detail.path' | translate }}</th>
+      <td>
+        <span *ngIf="path">{{ pathText() }}</span>
+        <span *ngIf="!path && pathError" class="fd-error">{{ 'sinergia-client.folders.detail.unavailable' | translate }}</span>
+        <span *ngIf="!path && !pathError" class="fd-muted">…</span>
+      </td>
+    </tr>
+    <ng-container *ngIf="item">
+      <tr>
+        <th scope="row">{{ 'sinergia-client.folders.detail.created' | translate }}</th>
+        <td>
+          <ng-container *ngIf="auditValue('creationDate') as date; else unknown">
+            {{ date | sinergiaDate:'dd/MM/yyyy HH:mm':null:'creationDate' }}
+          </ng-container>
+          <ng-container *ngIf="auditValue('creationUser') as user"> {{ 'sinergia-client.folders.info.by' | translate }} {{ user }}</ng-container>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">{{ 'sinergia-client.folders.detail.modified' | translate }}</th>
+        <td>
+          <ng-container *ngIf="auditValue('modificationDate') as date; else unknown">
+            {{ date | sinergiaDate:'dd/MM/yyyy HH:mm':null:'modificationDate' }}
+          </ng-container>
+          <ng-container *ngIf="auditValue('modificationUser') as user"> {{ 'sinergia-client.folders.info.by' | translate }} {{ user }}</ng-container>
+        </td>
+      </tr>
+    </ng-container>
+  </tbody>
+</table>
+
+<h3 class="fd-title">{{ 'sinergia-client.folders.detail.metadata' | translate }}</h3>
+
+<div *ngIf="itemLoading" class="fd-feedback" role="status">
+  <mat-spinner [diameter]="16"></mat-spinner>
+  {{ 'sinergia-client.folders.detail.loading' | translate }}
+</div>
+
+<div *ngIf="!itemLoading && itemError" class="fd-feedback fd-error" role="alert">
+  {{ 'sinergia-client.folders.detail.error' | translate }}
+</div>
+
+<ng-container *ngIf="!itemLoading && !itemError && item">
+  <p *ngIf="fieldsUnavailable" class="fd-feedback fd-error" role="alert">
+    {{ 'sinergia-client.folders.detail.fields-error' | translate }}
+  </p>
+  <p *ngIf="!fieldsUnavailable && fields.length === 0" class="fd-feedback fd-muted">
+    {{ 'sinergia-client.folders.detail.no-fields' | translate }}
+  </p>
+  <table *ngIf="fields.length" class="fd-kv">
+    <tbody>
+      <tr *ngFor="let field of fields">
+        <th scope="row">{{ field.label }}</th>
+        <td>
+          <ng-container *ngIf="!field.empty; else empty" [ngSwitch]="field.kind">
+            <ng-container *ngSwitchCase="'datetime'">{{ field.value | sinergiaDate:'dd/MM/yyyy HH:mm':field.datePattern:field.name }}</ng-container>
+            <ng-container *ngSwitchCase="'date'">{{ field.value | sinergiaDate:'dd/MM/yyyy':field.datePattern:field.name }}</ng-container>
+            <span *ngSwitchDefault class="fd-text">{{ field.value }}</span>
+          </ng-container>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</ng-container>
+
+<ng-template #empty><span class="fd-muted">—</span></ng-template>
+<ng-template #unknown><span class="fd-muted">—</span></ng-template>

@@ -1,0 +1,57 @@
+.sinergia__title-note input {
+  width: 100% !important;
+  padding-top: 0px !important;
+  font-size: 1rem !important;
+  line-height: 120% !important;
+  margin: 0 0 2px !important;
+  font-weight: 500 !important;
+}
+
+.mat-chip {
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mat-card-title {
+  line-height: 120% !important;
+  margin-bottom: 0px !important;
+}
+.mat-input-placeholder-wrapper {
+  top: -.7em;
+}
+
+/* CH Editor */
+
+:host ::ng-deep .ck-editor__editable_inline {
+  height: calc(100vh - 320px);
+}
+
+/* On screens that are 1055px or less */
+@media screen and (max-width: 1055px) {
+  :host ::ng-deep .ck-editor__editable_inline {
+    height: calc(100vh - 430px);
+  }
+}
+
+/* On screens that are 767px or less */
+@media screen and (max-width: 767px) {
+  :host ::ng-deep .ck-editor__editable_inline {
+    height: calc(100vh - 480px);
+  }
+}
+
+:host ::ng-deep .ck-rounded-corners .ck.ck-editor__top .ck-sticky-panel .ck-toolbar, .ck.ck-editor__top .ck-sticky-panel .ck-toolbar.ck-rounded-corners {
+  border-radius: var(--ck-border-radius);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border: 0 !important;
+}
+
+:host ::ng-deep .ck-rounded-corners .ck.ck-editor__main>.ck-editor__editable, .ck.ck-editor__main>.ck-editor__editable.ck-rounded-corners {
+  border-radius: var(--ck-border-radius);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border: 0 !important;
+}

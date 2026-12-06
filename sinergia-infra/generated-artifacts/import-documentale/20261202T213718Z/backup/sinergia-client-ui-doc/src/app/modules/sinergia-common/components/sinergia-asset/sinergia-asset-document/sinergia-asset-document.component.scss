@@ -1,0 +1,10 @@
+.eu-asset-upload {
+  min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 14px; border: 1px dashed #cbd4df; border-radius: 7px; background: #f4f5f6; color: #293746;
+  text-align: center; cursor: pointer; transition: border-color .16s ease, background .16s ease;
+  &:hover, &.has-file { border-color: #e35b2f; background: #fff8f4; }
+  > .mat-icon { width: 30px; height: 30px; font-size: 30px !important; line-height: 30px; color: #e6532d; }
+  > strong { color: #344153; font-size: 13px; font-weight: 700; }
+  .eu-asset-upload-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #788596; font-size: 12px; }
+  .eu-outline-button { margin-top: 2px; }
+}

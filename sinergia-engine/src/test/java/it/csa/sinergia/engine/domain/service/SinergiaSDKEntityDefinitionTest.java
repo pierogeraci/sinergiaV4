@@ -39,7 +39,7 @@ class SinergiaSDKEntityDefinitionTest {
         entityUseCase = mock(SinergiaEntityUseCase.class);
         sdkUseCase = mock(SinergiaSDKUseCase.class);
         sdk = new SinergiaSDKImpl(sdkUseCase, mock(ItemSaveUseCase.class), mock(FileUseCase.class),
-                mock(NoteAndAttachmentUseCase.class), entityUseCase);
+                mock(NoteAndAttachmentUseCase.class), entityUseCase, mock(it.csa.sinergia.engine.application.inputport.ItemHierarchyMoveUseCase.class), mock(it.csa.sinergia.engine.application.inputport.ItemUseCase.class));
     }
 
     private SinergiaEntity entity(ObjectId parentId) {

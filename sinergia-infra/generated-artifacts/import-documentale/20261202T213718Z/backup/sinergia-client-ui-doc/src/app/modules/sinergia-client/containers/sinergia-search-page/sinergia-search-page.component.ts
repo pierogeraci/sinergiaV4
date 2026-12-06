@@ -1,0 +1,793 @@
+import {Component, OnDestroy, OnInit} from '@angular/core';
+import {TranslateService} from '@ngx-translate/core';
+import {DatePipe} from '@angular/common';
+import {MatDialog} from '@angular/material/dialog';
+import {UntypedFormControl, UntypedFormGroup} from '@angular/forms';
+import {EMPTY, Observable, Subject, Subscription} from 'rxjs';
+import {debounceTime, distinctUntilChanged, expand, map, reduce} from 'rxjs/operators';
+import {cloneDeep} from 'lodash';
+
+import {SinergiaStoreService} from '../../../../services/sinergia-store.service';
+import {SinergiaLocaleService} from '../../../../services/sinergia-locale.service';
+import {SinergiaService} from '../../../../services/sinergia.service';
+import {SinergiaClientService} from '../../services';
+import {SinergiaClientHttpService} from '../../services/sinergia-client-http.service';
+import {SinergiaCommonHttpService} from '../../../sinergia-common/services/sinergia-common-http.service';
+import {SinergiaLookupHttpService} from '../../../sinergia-common/components/sinergia-form-wrappers/components/sinergia-lookup/services/sinergia-lookup-http.service';
+import {SinergiaUtilitiesService} from '../../../sinergia-common/services/sinergia-utilities.service';
+import {
+  DEFAULT_ENTITYS_FILTERS, LOCALE_DATE_FORMATS, SINERGIA_ITEM_REFERENCE_LIMIT_FILTER
+} from '../../../../config/config';
+import {
+  ADDITIONAL_DATE_FILTER, COND_SEARCH_MULTILINGUAL, NAME_ENTITY_SEARCH_RESULT,
+  SINERGIA_FILTER_GENERAL_ASSET_TYPE, SINERGIA_FILTER_GENERAL_TAG_TYPE
+} from '../../config/config';
+import {IEntity, IEntityData, IEntitysFilters, IFilter, IMultilingual} from '../../../../models';
+import {
+  FOLDER_SCOPE_MAX, IFolderScopeDialogData, IFolderScopeEntry, SinergiaFolderScopeDialogComponent
+} from './components/sinergia-folder-scope-dialog/sinergia-folder-scope-dialog.component';
+import {SinergiaWidgetEntityHttpService} from '../../components/sinergia-widget-entity/services/sinergia-widget-entity-http.service';
+import {buildFieldFilter, classifyField, FieldKind, ISearchField} from './sinergia-search-page.utils';
+
+/** Chiave sotto cui lo store conserva i criteri della pagina, per ritrovarli al ritorno. */
+export const SEARCH_PAGE_SETTINGS_KEY = 'searchPage';
+
+/** Ambito della ricerca per cartelle: «Tutti» non pone vincoli, anche per i documenti senza cartella. */
+export type FolderScopeMode = 'all' | 'folders' | 'type';
+
+/** Cartelle trovate per tipo: pagine da 100, fino a FOLDER_TYPE_MAX_PAGES pagine. */
+const FOLDER_TYPE_PAGE_SIZE = 100;
+const FOLDER_TYPE_MAX_PAGES = 100;
+
+interface IEntityOption {
+  key: string;
+  label: string;
+}
+
+/**
+ * Pagina di ricerca del Documentale (voce "Ricerca"). Senza entità mostra i filtri generali della
+ * ricerca avanzata; con un'entità mostra tutti i suoi campi ricercabili con i controlli della form
+ * di editing. La ricerca porta alla rotta esistente dei risultati.
+ */
+@Component({
+  selector: 'sinergia-search-page',
+  templateUrl: './sinergia-search-page.component.html',
+  styleUrls: ['./sinergia-search-page.component.scss']
+})
+export class SinergiaSearchPageComponent implements OnInit, OnDestroy {
+  language: string;
+  entities: IEntityOption[] = [];
+  entityControl = new UntypedFormControl('');
+
+  get entityLabel(): string {
+    return this.entities.find(e => e.key === this.entityControl.value)?.label ?? '';
+  }
+
+  generalForm: UntypedFormGroup = new UntypedFormGroup({searchText: new UntypedFormControl('')});
+
+  // filtri generali (configurazione `research`), escluso il filtro entità sostituito dalla tendina
+  filters: {[name: string]: any} = {};
+  filterNames: string[] = [];
+  additional: {[name: string]: any} = {};
+
+  // ambito per cartelle
+  scopeModeControl = new UntypedFormControl('all');
+  includeSubfoldersControl = new UntypedFormControl(false);
+  folderScope: IFolderScopeEntry[] = [];
+
+  // ambito per tipo di cartella: metadati del tipo scelto, risolti in cartelle al momento della ricerca
+  folderTypes: IEntityOption[] = [];
+  folderTypeControl = new UntypedFormControl('');
+  folderFields: ISearchField[] = [];
+  loadingFolderType = false;
+  folderTypeError = '';
+  searching = false;
+
+  get folderTypeLabel(): string {
+    return this.folderTypes.find(e => e.key === this.folderTypeControl.value)?.label ?? '';
+  }
+
+  fields: ISearchField[] = [];
+  loadingEntity = false;
+  entityError = '';
+  submitted = false;
+
+  private subscriptions: Subscription[] = [];
+  private refQueries: {[name: string]: Subject<string>} = {};
+
+  constructor(private _zStoreSrv: SinergiaStoreService,
+              private _zLocaleSrv: SinergiaLocaleService,
+              private _sinergiaSrv: SinergiaService,
+              private _zClientSrv: SinergiaClientService,
+              private _zClientHttpSrv: SinergiaClientHttpService,
+              private _zCommonHttpSrv: SinergiaCommonHttpService,
+              private _zLookupHttpSrv: SinergiaLookupHttpService,
+              private _zUtilitiesSrv: SinergiaUtilitiesService,
+              private _datePipe: DatePipe,
+              private _dialog: MatDialog,
+              private _translate: TranslateService,
+              private _zWidgetEntityHttpSrv: SinergiaWidgetEntityHttpService) {
+    this.language = this._zLocaleSrv.getCurrentLanguage();
+  }
+
+  ngOnInit(): void {
+    this.buildEntityOptions();
+    this.buildFolderTypeOptions();
+    this.buildGeneralFilters();
+    this.restoreSettings();
+    this.subscriptions.push(
+      this.entityControl.valueChanges.subscribe(key => this.onEntityChanged(key, true)),
+      this.folderTypeControl.valueChanges.subscribe(key => this.onFolderTypeChanged(key, true)),
+      this.scopeModeControl.valueChanges.subscribe(mode => this.onScopeModeChanged(mode)));
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.forEach(s => s.unsubscribe());
+    Object.values(this.refQueries).forEach(q => q.complete());
+  }
+
+  // ----------------------------------------------------------- folder scope
+
+  /** Scegliendo «Cartelle selezionate» senza cartelle si apre subito la scelta; se annullata si torna a «Tutti». */
+  private onScopeModeChanged(mode: FolderScopeMode): void {
+    if (mode === 'folders' && this.folderScope.length === 0) {
+      this.chooseFolders();
+    }
+  }
+
+  chooseFolders(): void {
+    this._dialog.open<SinergiaFolderScopeDialogComponent, IFolderScopeDialogData, IFolderScopeEntry[]>(
+      SinergiaFolderScopeDialogComponent, {data: {selected: this.folderScope}, autoFocus: false}
+    ).afterClosed().subscribe(result => {
+      if (result && result.length > 0) {
+        this.folderScope = result.slice(0, FOLDER_SCOPE_MAX);
+      }
+      if (this.folderScope.length === 0) {
+        this.scopeModeControl.setValue('all', {emitEvent: false});
+      }
+    });
+  }
+
+  removeFolder(id: string): void {
+    this.folderScope = this.folderScope.filter(entry => entry.id !== id);
+    if (this.folderScope.length === 0) {
+      this.scopeModeControl.setValue('all', {emitEvent: false});
+    }
+  }
+
+  /** Cartelle effettivamente applicate alla ricerca: nessuna in modalità «Tutti». */
+  private activeFolderScope(): IFolderScopeEntry[] {
+    return this.scopeModeControl.value === 'folders' ? this.folderScope : [];
+  }
+
+  /**
+   * Filtro di sistema `folderScope`: il motore lo traduce in un vincolo obbligatorio sulla gerarchia.
+   * Per tipo di cartella le sottocartelle sono sempre incluse, a qualsiasi livello.
+   */
+  private buildFolderScopeFilter(id: number, byType?: IFolderScopeEntry[]): IFilter {
+    const folders = byType ?? this.activeFolderScope();
+    const include = byType ? true : !!this.includeSubfoldersControl.value;
+    const suffix = {it: include ? ' (con sottocartelle)' : '', en: include ? ' (with subfolders)' : ''};
+    const names = byType ? '' : folders.map(folder => folder.title || folder.id).join(', ');
+    const label = byType ?
+      {it: `Cartelle ${this.folderTypeLabel}: ${folders.length}${suffix.it}`, en: `${this.folderTypeLabel} folders: ${folders.length}${suffix.en}`} :
+      {it: 'Cartelle: ' + names + suffix.it, en: 'Folders: ' + names + suffix.en};
+    return {
+      id, type: 'system', rsqlPF: 'folderScope', operator: '==',
+      rsqlSF: {folderIds: folders.map(folder => folder.id), includeSubfolders: include},
+      labelDataMultilingual: label
+    } as unknown as IFilter;
+  }
+
+  // ------------------------------------------------------------ folder type
+
+  /**
+   * Tipi di cartella: le entità cartella visibili nel Client (stesso elenco dell'albero Cartelle),
+   * più quelle del catalogo marcate come cartella.
+   */
+  private buildFolderTypeOptions(): void {
+    const catalog: IEntity[] = this._zStoreSrv.getClientInitConfig('entities') || [];
+    const apply = (entities: IEntity[]) => {
+      const byKey = new Map<string, IEntityOption>();
+      for (const entity of entities) {
+        byKey.set(entity.key, {key: entity.key, label: entity.labelMultilingual?.[this.language] ?? entity.key});
+      }
+      this.folderTypes = Array.from(byKey.values()).sort((a, b) => a.label.localeCompare(b.label));
+    };
+    const flagged = catalog.filter(entity => entity.sinergiaFolder === true ||
+      this._zStoreSrv.getEntityConfig(entity.key)?.sinergiaFolder === true);
+    apply(flagged);
+    this._zClientHttpSrv.getHierarchyRootEntities().subscribe({
+      next: (roots: IEntity[]) => {
+        apply([...flagged, ...(roots ?? [])]);
+        // ripristino dei criteri salvati, se il tipo non era ancora noto
+        const saved = this._zStoreSrv.getAdvancedSearchSettings(SEARCH_PAGE_SETTINGS_KEY)?.folderScope;
+        if (saved?.mode === 'type' && saved.folderType && this.folderFields.length === 0 &&
+            !this.folderTypeControl.value && this.folderTypes.some(t => t.key === saved.folderType)) {
+          this.scopeModeControl.setValue('type', {emitEvent: false});
+          this.folderTypeControl.setValue(saved.folderType, {emitEvent: false});
+          this.onFolderTypeChanged(saved.folderType, false, saved.folderFields ?? {});
+        }
+      },
+      error: () => this.folderTypeError = this._translate.instant('sinergia-client.folders.scope.type-load-error')
+    });
+  }
+
+  private onFolderTypeChanged(key: string, resetCriteria: boolean, restored?: {[name: string]: any}): void {
+    this.folderTypeError = '';
+    this.submitted = false;
+    if (resetCriteria || !key) {
+      this.folderFields = [];
+    }
+    if (!key) {
+      return;
+    }
+    this.loadingFolderType = true;
+    this._zClientHttpSrv.getEntities(key).subscribe({
+      next: (entities: IEntityData[]) => {
+        const entity = entities?.find(e => e.name === key) ?? entities?.[0];
+        if (this.folderTypeControl.value !== key) {
+          return;
+        }
+        this.folderFields = this.buildFields(key, entity?.entityComponentList ?? []);
+        this.loadFieldOptions(key, this.folderFields);
+        if (restored) {
+          for (const field of this.folderFields) {
+            if (restored[field.name] !== undefined) {
+              field.group.patchValue(restored[field.name]);
+            }
+          }
+        }
+        this.loadingFolderType = false;
+      },
+      error: () => {
+        this.loadingFolderType = false;
+        this.folderTypeError = this._translate.instant('sinergia-client.folders.scope.type-load-error');
+      }
+    });
+  }
+
+  /** Fase 1: le cartelle del tipo scelto i cui metadati corrispondono (tutte le pagine). */
+  private findFoldersByType(typeKey: string, nextId: () => number): Observable<IFolderScopeEntry[]> {
+    const criteria: any[] = [];
+    for (const field of this.folderFields) {
+      const built = buildFieldFilter(field, this._datePipe, nextId);
+      if (built) {
+        criteria.push(criteria.length > 0 ? ['AND', built] : built);
+      }
+    }
+    const page = (index: number) => {
+      const parameters = cloneDeep(DEFAULT_ENTITYS_FILTERS);
+      parameters.search = criteria.length ? [criteria.reduce((all, c) => all.concat(c), [])] : [];
+      parameters.offset = String(index * FOLDER_TYPE_PAGE_SIZE);
+      parameters.orderBy = 'creationDate';
+      parameters.type = 'ASC';
+      return this._zWidgetEntityHttpSrv.postSearchPaged(parameters, typeKey, undefined, undefined, [], FOLDER_TYPE_PAGE_SIZE)
+        .pipe(map((rows: any) => ({index, rows: Array.isArray(rows) ? rows : []})));
+    };
+    return page(0).pipe(
+      expand(result => result.rows.length >= FOLDER_TYPE_PAGE_SIZE && result.index + 1 < FOLDER_TYPE_MAX_PAGES ?
+        page(result.index + 1) : EMPTY),
+      reduce((acc: {folders: IFolderScopeEntry[], truncated: boolean}, result: any) => {
+        if (result) {
+          for (const row of result.rows) {
+            const id = row?.data?.jcrUUID ?? row?.data?.itemId;
+            if (id) {
+              acc.folders.push({id, title: row.data.title ?? id} as IFolderScopeEntry);
+            }
+          }
+          acc.truncated = result.rows.length >= FOLDER_TYPE_PAGE_SIZE && result.index + 1 >= FOLDER_TYPE_MAX_PAGES;
+        }
+        return acc;
+      }, {folders: [], truncated: false}),
+      map(acc => {
+        if (acc.truncated) {
+          throw new Error('too-many');
+        }
+        return Array.from(new Map(acc.folders.map(f => [f.id, f])).values());
+      })
+    );
+  }
+
+  // ---------------------------------------------------------------- entities
+
+  /** Solo le entità del catalogo del Documentale (già filtrato) non cartella e ricercabili. */
+  private buildEntityOptions(): void {
+    const catalog: IEntity[] = this._zStoreSrv.getClientInitConfig('entities') || [];
+    const searchable: IEntity[] = this._zStoreSrv.getClientInitConfig('searchableEntities') || [];
+    const searchableKeys = new Set(searchable.map(entity => entity.key));
+    this.entities = catalog
+      .filter(entity => entity.sinergiaFolder !== true &&
+        this._zStoreSrv.getEntityConfig(entity.key)?.sinergiaFolder !== true &&
+        (searchableKeys.size === 0 || searchableKeys.has(entity.key)))
+      .map(entity => ({key: entity.key, label: entity.labelMultilingual?.[this.language] ?? entity.key}))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }
+
+  private onEntityChanged(key: string, resetCriteria: boolean, restored?: {[name: string]: any}): void {
+    this.entityError = '';
+    this.submitted = false;
+    if (resetCriteria || !key) {
+      this.fields = [];
+    }
+    if (!key) {
+      return;
+    }
+    this.loadingEntity = true;
+    this._zClientHttpSrv.getEntities(key).subscribe({
+      next: (entities: IEntityData[]) => {
+        const entity = entities?.find(e => e.name === key) ?? entities?.[0];
+        if (this.entityControl.value !== key) {
+          return; // selezione cambiata nel frattempo
+        }
+        this.fields = this.buildFields(key, entity?.entityComponentList ?? []);
+        this.loadFieldOptions(key);
+        if (restored) {
+          for (const field of this.fields) {
+            if (restored[field.name] !== undefined) {
+              field.group.patchValue(restored[field.name]);
+            }
+          }
+        }
+        this.loadingEntity = false;
+      },
+      error: () => {
+        this.loadingEntity = false;
+        this.entityError = 'Impossibile caricare i campi dell’entità.';
+      }
+    });
+  }
+
+  private buildFields(entityName: string, components: any[]): ISearchField[] {
+    const fields: ISearchField[] = [];
+    for (const component of components) {
+      if (component.searchable !== '1' || !!component.idComponentRelated) {
+        continue;
+      }
+      const kind = classifyField(component);
+      if (!kind) {
+        continue;
+      }
+      const label: IMultilingual = component.labelMultilingual ?? component.entityComponentFormConfig?.labelMultilingual ?? {it: component.name, en: component.name};
+      const group = new UntypedFormGroup({});
+      if (kind === 'date' || kind === 'datetime') {
+        group.addControl('from', new UntypedFormControl(null));
+        group.addControl('to', new UntypedFormControl(null));
+      } else if (kind === 'ref') {
+        group.addControl('value', new UntypedFormControl([]));
+      } else if (kind === 'boolean') {
+        group.addControl('value', new UntypedFormControl(''));
+      } else {
+        group.addControl('value', new UntypedFormControl(null));
+      }
+      const field: ISearchField = {
+        name: component.name, kind, label, group, options: [], suggestions: [], refInput: new UntypedFormControl(''),
+        datePattern: component.entityComponentWidget?.datePattern ?? 'L',
+        component,
+        entityName
+      };
+      field.dateSettings = this.dateSettings(field);
+      if (kind === 'ref') {
+        this.watchRefInput(entityName, field);
+      }
+      fields.push(field);
+    }
+    return fields;
+  }
+
+  private dateSettings(field: ISearchField): {[bound: string]: any} {
+    const settings = (suffix: IMultilingual) => ({
+      locale: this.language,
+      datePattern: field.kind === 'date' ? 'L' : field.datePattern,
+      date: {labels: {input: {it: `${field.label.it} – ${suffix.it}`, en: `${field.label.en} – ${suffix.en}`}}}
+    });
+    return {from: settings({it: 'Da', en: 'From'}), to: settings({it: 'A', en: 'To'})};
+  }
+
+  /** Liste statiche (combobox / autocomplete) dell'entità selezionata. */
+  private loadFieldOptions(entityName: string, fields: ISearchField[] = this.fields): void {
+    const listFields = fields.filter(field => field.kind === 'list');
+    if (listFields.length === 0) {
+      return;
+    }
+    this._zCommonHttpSrv.getComboPropertiesAvailableValues({
+      entityType: entityName,
+      propertyNameList: listFields.map(field => field.name).join(','),
+      itemJCRUUID: null
+    }).subscribe({
+      next: (response: any) => {
+        for (const field of listFields) {
+          const entry = Object.entries(response ?? {}).find(([key]) => key === field.name || key.split('_').pop() === field.name);
+          field.options = ((entry?.[1] as any[]) ?? []);
+        }
+      },
+      error: () => this._zUtilitiesSrv.viewSnackBar('error', {
+        it: 'Impossibile caricare le opzioni di alcuni campi.',
+        en: 'Unable to load the options of some fields.'
+      })
+    });
+  }
+
+  private watchRefInput(entityName: string, field: ISearchField): void {
+    const query = new Subject<string>();
+    this.refQueries[field.name] = query;
+    this.subscriptions.push(
+      field.refInput.valueChanges.subscribe(value => query.next(typeof value === 'string' ? value : '')),
+      query.pipe(debounceTime(250), distinctUntilChanged()).subscribe(text => {
+        this._zLookupHttpSrv
+          .getItemReferenceSearch(text, entityName, field.name, SINERGIA_ITEM_REFERENCE_LIMIT_FILTER, [])
+          .subscribe({
+            next: (items: any[]) => field.suggestions = items ?? [],
+            error: () => field.suggestions = []
+          });
+      }));
+  }
+
+  refText(item: any): string {
+    return item?.repr?.[this.language] ?? item?.repr?.it ?? item?.repr ?? '';
+  }
+
+  loadRefSuggestions(field: ISearchField): void {
+    this.refQueries[field.name]?.next(field.refInput.value && typeof field.refInput.value === 'string' ? field.refInput.value : '');
+    if (field.suggestions.length === 0) {
+      this._zLookupHttpSrv
+        .getItemReferenceSearch('', field.entityName, field.name, SINERGIA_ITEM_REFERENCE_LIMIT_FILTER, [])
+        .subscribe({next: (items: any[]) => field.suggestions = items ?? [], error: () => field.suggestions = []});
+    }
+  }
+
+  addRef(field: ISearchField, item: any): void {
+    const current: any[] = field.group.get('value').value ?? [];
+    if (!current.some(selected => selected.itemId === item.itemId)) {
+      field.group.get('value').setValue([...current, item]);
+    }
+    field.refInput.setValue('');
+  }
+
+  removeRef(field: ISearchField, item: any): void {
+    field.group.get('value').setValue((field.group.get('value').value ?? []).filter((x: any) => x.itemId !== item.itemId));
+  }
+
+  // ---------------------------------------------------------- general filters
+
+  private buildGeneralFilters(): void {
+    const research = cloneDeep(this._zStoreSrv.getClientConfig('research') || {});
+    delete research['entity']; // sostituito dalla tendina Entità
+    // l'etichetta del filtro "Item" arriva dalla configurazione del server: qui si mostra "Istanze"
+    if (research['item']?.labelMultilingual) {
+      research['item'].labelMultilingual.it = 'Istanze';
+    }
+    // voci del filtro "Item" (rsql ==0..==3): testo preso dai file i18n nella lingua corrente
+    const itemOptionKeys: {[rsql: string]: string} = {
+      '==0': 'sinergia-client.search.item-option.all',
+      '==1': 'sinergia-client.search.item-option.mine',
+      '==2': 'sinergia-client.search.item-option.team',
+      '==3': 'sinergia-client.search.item-option.favorites'
+    };
+    for (const option of research['item']?.filterDataList ?? []) {
+      const key = itemOptionKeys[option.filterDataCatalog?.rsql];
+      if (key && option.filterDataCatalog.labelDataMultilingual) {
+        option.filterDataCatalog.labelDataMultilingual[this.language] = this._translate.instant(key);
+      }
+    }
+    this.filters = research;
+    this.filterNames = Object.keys(research);
+    for (const name of this.filterNames) {
+      const filter = research[name];
+      if (filter.type === 'checkbox') {
+        for (const voice of filter.filterDataList) {
+          this.generalForm.addControl(this.checkboxName(name, voice), new UntypedFormControl(voice.filterDataCatalog.selected === '1'));
+        }
+      } else {
+        const preset = filter.filterDataList.find((e: any) => e.filterDataCatalog.selected === '1');
+        this.generalForm.addControl(filter.filterName, new UntypedFormControl(preset?.filterDataCatalog.id ?? null));
+        if (filter.filterDataList.some((e: any) => e.filterDataCatalog.rsql.includes('dateFrom') && e.filterDataCatalog.rsql.includes('dateTo'))) {
+          const additional = cloneDeep(ADDITIONAL_DATE_FILTER);
+          for (const field of additional.fields) {
+            field.key += '_' + filter.filterName;
+            field.name += '_' + filter.filterName;
+            this.generalForm.addControl(field.key, new UntypedFormControl(''));
+          }
+          this.additional[name] = additional;
+        }
+      }
+    }
+  }
+
+  checkboxName(filterName: string, voice: any): string {
+    return this.filters[filterName].filterName + '_' + voice.filterDataCatalog.key;
+  }
+
+  isRangeSelected(name: string): boolean {
+    const id = this.generalForm.get(this.filters[name].filterName)?.value;
+    const option = this.filters[name].filterDataList.find((e: any) => e.filterDataCatalog.id === id);
+    return !!option && option.filterDataCatalog.rsql.includes('dateFrom') && option.filterDataCatalog.rsql.includes('dateTo');
+  }
+
+  /** Impostazioni del date picker dei filtri generali, come nella ricerca avanzata. */
+  rangeSettings(record: any): any {
+    return record;
+  }
+
+  // ------------------------------------------------------------------ actions
+
+  reset(): void {
+    this._zStoreSrv.clearAdvancedSearchSettings(SEARCH_PAGE_SETTINGS_KEY);
+    this._zStoreSrv.setCurrentStateProperty('searchPageResults', null);
+    this.submitted = false;
+    this.entityControl.setValue('', {emitEvent: false});
+    this.scopeModeControl.setValue('all', {emitEvent: false});
+    this.includeSubfoldersControl.setValue(false);
+    this.folderScope = [];
+    this.folderTypeControl.setValue('', {emitEvent: false});
+    this.folderFields = [];
+    this.folderTypeError = '';
+    this.fields = [];
+    this.generalForm.reset({searchText: ''});
+    for (const name of this.filterNames) {
+      const filter = this.filters[name];
+      if (filter.type === 'checkbox') {
+        for (const voice of filter.filterDataList) {
+          this.generalForm.get(this.checkboxName(name, voice)).setValue(voice.filterDataCatalog.selected === '1');
+        }
+      } else {
+        const preset = filter.filterDataList.find((e: any) => e.filterDataCatalog.selected === '1');
+        this.generalForm.get(filter.filterName).setValue(preset?.filterDataCatalog.id ?? null);
+      }
+    }
+  }
+
+  /** Errore "Da successivo ad A" del campo data. */
+  rangeError(field: ISearchField): boolean {
+    if (field.kind !== 'date' && field.kind !== 'datetime') {
+      return false;
+    }
+    const from = field.group.get('from').value;
+    const to = field.group.get('to').value;
+    return !!from && !!to && new Date(from).getTime() > new Date(to).getTime();
+  }
+
+  hasErrors(): boolean {
+    return (this.scopeModeControl.value === 'folders' && this.folderScope.length === 0) ||
+      (this.scopeModeControl.value === 'type' && (!this.folderTypeControl.value || this.folderFields.some(field => this.rangeError(field)))) ||
+      this.fields.some(field => this.rangeError(field));
+  }
+
+  search(): void {
+    this.submitted = true;
+    if (this.hasErrors() || this.searching) {
+      return;
+    }
+    if (this.scopeModeControl.value !== 'type') {
+      this.runSearch();
+      return;
+    }
+    // per tipo di cartella: prima si trovano le cartelle, poi si cercano le istanze al loro interno
+    this.searching = true;
+    this.folderTypeError = '';
+    let counter = 100000;
+    this.findFoldersByType(this.folderTypeControl.value, () => counter++).subscribe({
+      next: folders => {
+        this.searching = false;
+        if (folders.length === 0) {
+          this.folderTypeError = this._translate.instant('sinergia-client.folders.scope.type-none');
+          return;
+        }
+        this.runSearch(folders);
+      },
+      error: error => {
+        this.searching = false;
+        this.folderTypeError = this._translate.instant(error?.message === 'too-many' ?
+          'sinergia-client.folders.scope.type-too-many' : 'sinergia-client.folders.scope.type-search-error');
+      }
+    });
+  }
+
+  private runSearch(typeFolders?: IFolderScopeEntry[]): void {
+    const widgets = this._zStoreSrv.getClientConfig('widgets');
+    const entityName = NAME_ENTITY_SEARCH_RESULT;
+    const filters = cloneDeep(DEFAULT_ENTITYS_FILTERS);
+    filters.search = [];
+    const tabFilters = cloneDeep(DEFAULT_ENTITYS_FILTERS);
+    tabFilters.search = [];
+    const previous = this._zStoreSrv.getEntitysState(entityName);
+    let id = this._zClientSrv.generateIdFilter(!!previous ? cloneDeep(previous.search) : undefined);
+    const nextId = () => id++;
+    const append = (target: IEntitysFilters, group: any) => {
+      target.search = target.search.length > 0 ? target.search.concat(['AND', group]) : target.search.concat(group);
+    };
+    const push = (group: any) => append(filters, group);
+    const pushSearchCriteria = (group: any) => {
+      append(filters, group);
+      append(tabFilters, group);
+    };
+
+    // entità
+    const entityKey: string = this.entityControl.value;
+    const entityRsql = this._zStoreSrv.getClientConfig('research')?.['entity']?.rsql ?? 'entity';
+    const entityLabel = this._zStoreSrv.getClientConfig('research')?.['entity']?.labelMultilingual ?? {it: 'Entità', en: 'Entity'};
+    const entityFilter = (option: IEntityOption): IFilter => ({
+      id: nextId(), type: 'system', rsqlPF: entityRsql, rsqlSF: option.key, operator: '==',
+      labelDataMultilingual: {
+        it: entityLabel.it + COND_SEARCH_MULTILINGUAL['=='].it + option.label,
+        en: entityLabel.en + COND_SEARCH_MULTILINGUAL['=='].en + option.label
+      }
+    } as IFilter);
+    if (entityKey) {
+      push(entityFilter(this.entities.find(e => e.key === entityKey)));
+    } else if (this.entities.length > 0) {
+      const group: Array<IFilter | string> = [];
+      this.entities.forEach((option, index) => {
+        group.push(entityFilter(option));
+        if (index < this.entities.length - 1) {
+          group.push('OR');
+        }
+      });
+      push([group]);
+    }
+
+    // filtri generali
+    for (const name of this.filterNames) {
+      const filter = this.filters[name];
+      if (filter.type === 'checkbox') {
+        for (const voice of filter.filterDataList) {
+          const rsql: string = voice.filterDataCatalog.rsql;
+          if (rsql.includes(SINERGIA_FILTER_GENERAL_TAG_TYPE) || rsql.includes(SINERGIA_FILTER_GENERAL_ASSET_TYPE)) {
+            continue; // combinati con il testo libero
+          }
+          if (this.generalForm.get(this.checkboxName(name, voice)).value) {
+            const operator = rsql.match(/(==|!=|=gt=|=ge=|=le=|=lt=|=gle=|=\*=|=!\*=)/g)[0];
+            pushSearchCriteria({
+              id: nextId(), type: 'system', rsqlPF: filter.rsql, rsqlSF: rsql.split(operator)[1], operator,
+              labelDataMultilingual: {
+                it: filter.labelMultilingual.it + COND_SEARCH_MULTILINGUAL[operator].it + voice.filterDataCatalog.labelDataMultilingual.it,
+                en: filter.labelMultilingual.en + COND_SEARCH_MULTILINGUAL[operator].en + voice.filterDataCatalog.labelDataMultilingual.en
+              }
+            });
+          }
+        }
+        continue;
+      }
+      const selectedId = this.generalForm.get(filter.filterName).value;
+      const option = filter.filterDataList.find((e: any) => e.filterDataCatalog.id === selectedId);
+      if (!option) {
+        continue;
+      }
+      const rsql: string = option.filterDataCatalog.rsql;
+      if (rsql.includes('dateFrom') && rsql.includes('dateTo')) {
+        const [from, to] = this.additional[name].fields.map((f: any) => this.generalForm.get(f.key).value);
+        if (!from || !to) {
+          continue;
+        }
+        const range: Array<IFilter | string> = [];
+        this.additional[name].fields.forEach((f: any, index: number) => {
+          const value = this.generalForm.get(f.key).value as string;
+          range.push({
+            id: nextId(), type: 'system', rsqlPF: filter.rsql, rsqlSF: value.substr(0, 10), operator: f.operator,
+            labelDataMultilingual: {
+              it: filter.labelMultilingual.it + COND_SEARCH_MULTILINGUAL[f.operator].it + this._datePipe.transform(value, LOCALE_DATE_FORMATS['it-IT']),
+              en: filter.labelMultilingual.en + COND_SEARCH_MULTILINGUAL[f.operator].en + this._datePipe.transform(value, LOCALE_DATE_FORMATS['en-GB'])
+            }
+          } as IFilter);
+          if (index === 0) {
+            range.push('AND');
+          }
+        });
+        pushSearchCriteria(range);
+        continue;
+      }
+      const operator = rsql.match(/(==|!=|=gt=|=ge=|=le=|=lt=|=gle=|=\*=|=!\*=)/g)[0];
+      pushSearchCriteria({
+        id: nextId(), type: 'system', rsqlPF: filter.rsql, rsqlSF: rsql.split(operator)[1], operator,
+        labelDataMultilingual: {
+          it: filter.labelMultilingual.it + COND_SEARCH_MULTILINGUAL[operator].it + option.filterDataCatalog.labelDataMultilingual.it,
+          en: filter.labelMultilingual.en + COND_SEARCH_MULTILINGUAL[operator].en + option.filterDataCatalog.labelDataMultilingual.en
+        }
+      });
+    }
+
+    // ambito per cartelle
+    if (typeFolders) {
+      pushSearchCriteria(this.buildFolderScopeFilter(nextId(), typeFolders));
+    } else if (this.activeFolderScope().length > 0) {
+      pushSearchCriteria(this.buildFolderScopeFilter(nextId()));
+    }
+
+    // campi dell'entità
+    for (const field of this.fields) {
+      const built = buildFieldFilter(field, this._datePipe, nextId);
+      if (built) {
+      pushSearchCriteria(built);
+      }
+    }
+
+    // testo libero (con le varianti TAG / ASSET)
+    const text = (this.generalForm.get('searchText').value || '').trim();
+    if (text) {
+      let general: any[] = [{
+        id: nextId(), type: 'general', rsqlPF: 'general', rsqlSF: text, operator: '==',
+        labelDataMultilingual: {it: text, en: text}
+      }];
+      for (const name of this.filterNames.filter(n => this.filters[n].type === 'checkbox')) {
+        for (const voice of this.filters[name].filterDataList) {
+          const rsql: string = voice.filterDataCatalog.rsql;
+          if ((rsql.includes(SINERGIA_FILTER_GENERAL_TAG_TYPE) || rsql.includes(SINERGIA_FILTER_GENERAL_ASSET_TYPE)) &&
+            this.generalForm.get(this.checkboxName(name, voice)).value) {
+            const found = rsql.match(/(==|!=|=gt=|=ge=|=le=|=lt=|=gle=|=\*=|=!\*=)/g);
+            general = general.concat(['OR', {
+              id: nextId(), type: 'general', rsqlPF: rsql.split(found[0])[0], rsqlSF: text, operator: found[0]
+            }]);
+          }
+        }
+      }
+      pushSearchCriteria(general);
+    }
+
+    this.saveSettings();
+    this._zStoreSrv.bufferCurrentState();
+    const entityKeys = entityKey ? [entityKey] : this.entities.map(entity => entity.key);
+    this._zStoreSrv.setCurrentStateProperty('searchPageResults', {
+      entityKeys,
+      filters: tabFilters
+    });
+    this._zStoreSrv.setEntitysState(entityName, filters);
+    this._zStoreSrv.setCurrentStateProperty('entityName', entityName);
+    this._sinergiaSrv.executeNavigate(widgets[entityName].path);
+  }
+
+  // ----------------------------------------------------------------- settings
+
+  private saveSettings(): void {
+    const fields: {[name: string]: any} = {};
+    for (const field of this.fields) {
+      fields[field.name] = field.group.getRawValue();
+    }
+    const folderFields: {[name: string]: any} = {};
+    for (const field of this.folderFields) {
+      folderFields[field.name] = field.group.getRawValue();
+    }
+    this._zStoreSrv.setAdvancedSearchSettings(SEARCH_PAGE_SETTINGS_KEY, {
+      entity: this.entityControl.value,
+      general: this.generalForm.getRawValue(),
+      folderScope: {
+        mode: this.scopeModeControl.value,
+        folders: this.folderScope,
+        includeSubfolders: !!this.includeSubfoldersControl.value,
+        folderType: this.folderTypeControl.value,
+        folderFields
+      },
+      fields
+    });
+  }
+
+  private restoreSettings(): void {
+    const saved = this._zStoreSrv.getAdvancedSearchSettings(SEARCH_PAGE_SETTINGS_KEY);
+    if (!saved) {
+      return;
+    }
+    this.generalForm.patchValue(saved.general ?? {});
+    const scope = saved.folderScope;
+    if (scope?.mode === 'folders' && Array.isArray(scope.folders) && scope.folders.length > 0) {
+      this.folderScope = scope.folders.slice(0, FOLDER_SCOPE_MAX);
+      this.scopeModeControl.setValue('folders', {emitEvent: false});
+      this.includeSubfoldersControl.setValue(!!scope.includeSubfolders);
+    }
+    if (scope?.mode === 'type' && scope.folderType && this.folderTypes.some(t => t.key === scope.folderType)) {
+      this.scopeModeControl.setValue('type', {emitEvent: false});
+      this.folderTypeControl.setValue(scope.folderType, {emitEvent: false});
+      this.onFolderTypeChanged(scope.folderType, false, scope.folderFields ?? {});
+    }
+    if (saved.entity && this.entities.some(e => e.key === saved.entity)) {
+      this.entityControl.setValue(saved.entity, {emitEvent: false});
+      this.onEntityChanged(saved.entity, false, saved.fields ?? {});
+    }
+  }
+
+  trackByName(_: number, item: {name: string}): string {
+    return item.name;
+  }
+
+  kind(field: ISearchField): FieldKind {
+    return field.kind;
+  }
+}

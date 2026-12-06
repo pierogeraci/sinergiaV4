@@ -1,0 +1,79 @@
+<div class="sinergia-widget-container history-my-activities position-relative">
+  <mat-card class="p-0">
+
+    <mat-card-header class="pt-3 px-3">
+
+      <!-- Icon -->
+      <div mat-card-avatar class="d-flex align-items-center">
+        <mat-icon class="zs-bg-darkblue p-1 zs-borders__border-radius--50 zs-box-sizing--unset zs-text-color--white"
+                  [ngStyle]="{color: (!!config && config.color) ? config.color : ''}">
+          {{(!!config && config.icon) ? config.icon : ''}}
+        </mat-icon>
+      </div>
+      <!-- Icon -->
+
+      <mat-card-title class="zs-text-color--dark zs-font-size--16 zs-font-weight--700  zs-letter-spacing--025 text-truncate ">
+        {{(!!config && config.titleMultilingual[language]) ? config.titleMultilingual[language] : ''}}
+      </mat-card-title>
+      <mat-card-subtitle class="zs-text-color--darkgray zs-font-size--16 zs-font-weight--400 text-truncate">
+        {{(!!config && config.subtitleMultilingual[language]) ? config.subtitleMultilingual[language] : ''}}
+      </mat-card-subtitle>
+
+    </mat-card-header>
+
+    <mat-card-content class="m-0 sinergia-mat-card-content--no-actions">
+      <!-- Body -->
+      <div class="h-100 zs-scrollbar" (scroll)="onTableScroll($event)">
+        <!-- Lista activities -->
+        <div *ngFor="let activity of activities"
+             class="border-bottom zs-border-platinum zs-height--80 p-2">
+          <div class="row p-0 m-0">
+            <!-- bordo con colore della entity -->
+            <div class="pe-2 d-flex align-items-center sinergia-widget-entity__border-left"
+                 [ngStyle]="{'border-left-color': (!!activity.additionalData?.color ? activity.additionalData.color : colorDefault)}">
+              <!-- icona con colore della entity -->
+              <!-- Titolo data e descrizione azione -->
+              <div class=" col-10 p-0 text-truncate">
+                <a href="javascript:void(0)" (click)="doViewItemDetails(activity)"
+                   matTooltip="{{activity.additionalData?.title}}">{{activity.additionalData?.title}}</a>
+                <div>
+                  {{activity.creationDate | sinergiaDate:'shortDate' : null : 'creationDate'}}
+                </div>
+                <div class="text-truncate">
+                  {{activity.descriptionMultilingual[language]}}
+                </div>
+              </div>
+            <!-- Titolo data e descrizione azione -->
+            </div>
+          </div>
+        </div>
+        <!-- Lista activities -->
+
+        <!-- Request error -->
+        <div *ngIf="!!loadError && !isLoading" class="pt-3 text-center zs-text-color--carbongray">
+          {{'sinergia-client.w-entity.label-load-error' | translate}}
+          <button mat-button type="button" (click)="getHistoriesPaged()">{{language === 'it' ? 'Riprova' : 'Retry'}}</button>
+        </div>
+
+        <!-- Empty list -->
+        <div *ngIf="!loadError && activities.length === 0 && !isLoading" class="pt-3 text-center">
+          {{'sinergia-client.w-to-do-list.label-no-element' | translate}}
+        </div>
+      </div>
+      <!-- Body -->
+    </mat-card-content>
+
+  </mat-card>
+
+  <!-- Spinner -->
+  <div *ngIf="hideSpinner && isLoading">
+    <div class="position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle w-100 h-100 zs-bg-overlay zs-zindex__999">
+      <mat-progress-spinner strokeWidth="2" [diameter]="50"
+                            color="primary"
+                            mode="indeterminate"
+                            class="mx-auto position-absolute zs-position-top--50 zs-position-start--50 zs-position-translate--middle">
+      </mat-progress-spinner>
+    </div>
+  </div>
+
+</div>

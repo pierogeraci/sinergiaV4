@@ -139,5 +139,6 @@ public class ConstEntityProperty {
 
     public static final String FIELD_ZOON_PARENT_ID = "sinergiaParentId";
     public static final String FIELD_ZOON_ANCESTORS = "sinergiaAncestors";
+    public static final String FIELD_ZOON_LINKED_FOLDER_IDS = "sinergiaLinkedFolderIds";
 
 }

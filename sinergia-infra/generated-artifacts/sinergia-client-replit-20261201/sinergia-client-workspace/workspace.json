@@ -1,0 +1,173 @@
+{
+  "format": "sinergia-client-workspace-v1",
+  "editableModules": [
+    "sinergia-client-ui-doc",
+    "sinergia-client-doc",
+    "sinergia-client-ui",
+    "sinergia-client",
+    "sinergia-client-api"
+  ],
+  "frozenServices": [
+    "log-manager",
+    "communicator",
+    "sinergia-user-manager",
+    "sinergia-configurator",
+    "sinergia-entity",
+    "sinergia-engine",
+    "sinergia-core",
+    "sinergia-api",
+    "sinergia-utils"
+  ],
+  "sourceHistoryIncluded": false,
+  "sourceEnvironmentFilesIncluded": false,
+  "technicalCredentials": "regenerated-on-import",
+  "data": {
+    "file": ".transfer/snapshot.enc",
+    "sha256": "9b172ace68a43623970f867b8e810b042b7aeaff2db744b11b3ac92eadca10cd",
+    "encryption": "AES-256-GCM/scrypt",
+    "restorePolicy": "explicit-once-empty-independent-databases-only"
+  },
+  "releaseSha256": "27495d065df52583da7a8a547923a44aa519bf176a3e08b598926542764ae9d4",
+  "workflowArtifacts": {
+    "mode": "preserve-available",
+    "rebuildMissing": false,
+    "acceptedUnavailable": [
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.e2eChart6770ec889c7b487aa85fb370f540c2ca",
+        "version": "1.0.1"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.e2eChart6770ec889c7b487aa85fb370f540c2ca",
+        "version": "1.0.2"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.ApprovalProcess",
+        "version": "1.0.1"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.EsempioRegolaGateway",
+        "version": "1.0.1"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.EsempioRegolaGateway",
+        "version": "1.0.2"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.processo",
+        "version": "1.0.1"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.processo",
+        "version": "1.0.11"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.processo",
+        "version": "1.0.12"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.processo",
+        "version": "1.0.14"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.processo",
+        "version": "1.0.4"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.processo",
+        "version": "1.0.5"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.processo",
+        "version": "1.0.6"
+      },
+      {
+        "groupId": "it.csa.sinergia.process",
+        "artifactId": "master.sinergia.processo",
+        "version": "1.0.9"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "attesa-e2e9",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "attesa-e2e9x",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "attesa-e2e9y",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "regola-e2e",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "regola-e2f",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "verifica-fine-e2e",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "verifica-fine-e2e2",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "verifica-fine-e2e3",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "verifica-fine-e2e4",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "verifica-fine-e2e5",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "verifica-fine-e2e6",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "verifica-fine-e2e7",
+        "version": "1.0.0"
+      },
+      {
+        "groupId": "it.csa.sinergia.prova",
+        "artifactId": "verifica-fine-e2e8",
+        "version": "1.0.0"
+      }
+    ],
+    "addedOriginalFiles": 30,
+    "sourceSnapshotWasIncomplete": true
+  },
+  "workflowRuleTask": {
+    "WORKFLOW_RULE_TASK_PROFILE_ID": "6ac2097baa8b9b0c245be9c9",
+    "WORKFLOW_RULE_TASK_USER_ID": "admin"
+  }
+}

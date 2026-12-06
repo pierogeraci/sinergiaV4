@@ -14,6 +14,8 @@ public class ItemHierarchyRepairResult {
     private int inspected;
     private int repaired;
     private final List<String> orphanedItemIds = new ArrayList<>();
+    private int linkRepairedItems;
+    private int linksRemoved;
 
     public int getInspected() {
         return inspected;
@@ -37,5 +39,20 @@ public class ItemHierarchyRepairResult {
 
     public void addOrphan(String itemId) {
         this.orphanedItemIds.add(itemId);
+    }
+
+    /** Item il cui elenco di cartelle collegate è stato ripulito. */
+    public int getLinkRepairedItems() {
+        return linkRepairedItems;
+    }
+
+    /** Collegamenti rimossi (cartella inesistente o cancellata, duplicati, uguali al padre principale). */
+    public int getLinksRemoved() {
+        return linksRemoved;
+    }
+
+    public void addLinkRepair(int removed) {
+        this.linkRepairedItems++;
+        this.linksRemoved += removed;
     }
 }

@@ -30,6 +30,9 @@ export class SinergiaClientPathService {
   folderContentSearchPath = '/clients/users/profiles/entities/search/paged/';
   hierarchySearchFoldersPath = '/clients/users/profiles/items/hierarchy/searchFolders';
   hierarchyMovePath = '/clients/users/profiles/items/hierarchy/move';
+  hierarchyLinksPath = '/clients/users/profiles/items/hierarchy/links';
+  hierarchyLinkedFoldersPath = '/clients/users/profiles/items/hierarchy/linkedFolders';
+  hierarchyRemovePath = '/clients/users/profiles/items/hierarchy/remove';
   hierarchyInsertCandidatesPath = '/clients/users/profiles/items/hierarchy/insertCandidates';
   hierarchyDeleteFolderPath = '/clients/users/profiles/items/hierarchy/folder';
   hierarchySubtreePath = '/clients/users/profiles/items/hierarchy/subtree';
@@ -68,6 +71,9 @@ export class SinergiaClientPathService {
   private _FOLDER_CONTENT_SEARCH = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.folderContentSearchPath;
   private _HIERARCHY_SEARCH_FOLDERS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchySearchFoldersPath;
   private _HIERARCHY_MOVE = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyMovePath;
+  private _HIERARCHY_LINKS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyLinksPath;
+  private _HIERARCHY_LINKED_FOLDERS = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyLinkedFoldersPath;
+  private _HIERARCHY_REMOVE = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyRemovePath;
   private _HIERARCHY_INSERT_CANDIDATES = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyInsertCandidatesPath;
   private _HIERARCHY_DELETE_FOLDER = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchyDeleteFolderPath;
   private _HIERARCHY_SUBTREE = this._sinergiaSvr.getBuildCongif().sinergiaBasePath + this.hierarchySubtreePath;
@@ -227,6 +233,18 @@ export class SinergiaClientPathService {
 
   getHierarchyMove(itemId: string): string {
     return `${this._HIERARCHY_MOVE}/${encodeURIComponent(itemId)}`;
+  }
+
+  getHierarchyLinks(itemId: string): string {
+    return `${this._HIERARCHY_LINKS}/${encodeURIComponent(itemId)}`;
+  }
+
+  getHierarchyLinkedFolders(itemId: string): string {
+    return `${this._HIERARCHY_LINKED_FOLDERS}/${encodeURIComponent(itemId)}`;
+  }
+
+  getHierarchyRemove(itemId: string): string {
+    return `${this._HIERARCHY_REMOVE}/${encodeURIComponent(itemId)}`;
   }
 
   getHierarchyInsertCandidates(parentId: string): string {

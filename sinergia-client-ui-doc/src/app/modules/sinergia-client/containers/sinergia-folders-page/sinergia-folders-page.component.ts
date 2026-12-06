@@ -39,6 +39,7 @@ import {
 import {IEntity, IItem, IItemAction} from '../../../../models';
 import {ISavedFoldersPage} from '../../../../models';
 import {
+  folderPlacementOf,
   IFolderEntityConfig,
   IFolderItem,
   IFolderCommonActionRequest,
@@ -447,7 +448,7 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
     return Array.isArray(removable) ? removable : null;
   }
 
-  /** Inserisce un documento esistente; se era in un'altra cartella viene spostato (lo dice la finestra). */
+  /** Inserisce un documento esistente: nella finestra si sceglie se collegarlo qui o spostarlo qui. */
   openInsert(): void {
     const folder = this.selected;
     const types = this.optionsOf('document');
@@ -466,20 +467,26 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
         if (!result) {
           return;
         }
-        if (result.previousParentId) {
+        // Collegando, il documento resta anche nella cartella in cui era: lì il conteggio non cambia.
+        if (result.mode === 'move' && result.previousParentId) {
           this.tree?.adjustItemCount(result.previousParentId, -1);
         }
         this.afterContentChange(folder, +1);
       });
   }
 
-  /** Toglie il documento dalla cartella, dopo conferma: non viene cancellato. */
+  /** Toglie il documento dalla cartella, dopo conferma: non viene cancellato. Se qui è solo collegato, si toglie il collegamento. */
   removeFromFolder(item: IFolderNode): void {
     const folder = this.selected;
     if (!folder) {
       return;
     }
-    const data: IFolderRemoveDialogData = {folder, item, typeLabel: this.typeLabels[item.entityName] || item.entityName};
+    const data: IFolderRemoveDialogData = {
+      folder,
+      item,
+      typeLabel: this.typeLabels[item.entityName] || item.entityName,
+      placement: folderPlacementOf(this.contentItems?.[item.id], folder.id)
+    };
     this._dialog.open<SinergiaFolderRemoveDialogComponent, IFolderRemoveDialogData, boolean>(
       SinergiaFolderRemoveDialogComponent, {data, disableClose: true, maxWidth: '92vw'})
       .afterClosed()
@@ -492,13 +499,25 @@ export class SinergiaFoldersPageComponent implements OnInit, AfterViewInit, OnDe
   }
 
   /**
-   * «Cancella cartella» solo se la cartella è letta come vuota (elenco completo, senza errori)
+   * «Cancella cartella» solo se la cartella è letta come vuota o con soli documenti collegati (elenco completo, senza errori)
    * e il profilo ha un'azione Elimina; il server ricontrolla vuoto e permessi.
    */
   canDeleteFolder(): boolean {
     const hasDelete = !!this.item?.actions?.some(action => String(action?.actionType).toUpperCase() === 'ELIMINA');
-    return hasDelete && !!this.children && this.children.length === 0
+    return hasDelete && !!this.children && !this.hasPrimaryContent(this.children)
       && !this.childrenLoading && !this.childrenError && !this.childrenTruncated;
+  }
+
+  /**
+   * Vero se almeno un figlio ha questa cartella come padre principale o se non si sa. Chi è solo
+   * collegato non blocca la cancellazione (i collegamenti si tolgono da soli); il server ricontrolla.
+   */
+  private hasPrimaryContent(children: IFolderNode[]): boolean {
+    const folderId = this.selected?.id;
+    return children.some(child => {
+      const parent = (this.contentItems?.[child.id] as any)?.sinergiaParentId;
+      return child.sinergiaFolder === true || !folderId || typeof parent !== 'string' || parent === folderId;
+    });
   }
 
   deleteFolder(): void {

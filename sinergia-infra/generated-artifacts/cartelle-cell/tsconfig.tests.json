@@ -1,0 +1,17 @@
+{
+  "extends": "../../sinergia-client-ui-doc/tsconfig.spec.json",
+  "compilerOptions": {
+    "outDir": "./compiled-tests",
+    "typeRoots": ["../../sinergia-client-ui-doc/node_modules/@types"]
+  },
+  "files": [
+    "../../sinergia-client-ui-doc/src/test.ts",
+    "../../sinergia-client-ui-doc/src/polyfills.ts"
+  ],
+  "include": [
+    "../../sinergia-client-ui-doc/src/app/modules/sinergia-client/components/sinergia-table-cell/sinergia-table-columns.spec.ts",
+    "../../sinergia-client-ui-doc/src/app/modules/sinergia-client/containers/sinergia-folders-page/**/*.spec.ts",
+    "../../sinergia-client-ui-doc/src/app/modules/sinergia-client/services/sinergia-folder-path.service.spec.ts",
+    "../../sinergia-client-ui-doc/src/**/*.d.ts"
+  ]
+}

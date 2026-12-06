@@ -5,28 +5,39 @@ describe('SinergiaFolderRemoveDialogComponent', () => {
   const data: any = {
     folder: {id: 'f1', entityName: 'pratica', title: 'P'},
     item: {id: 'd1', entityName: 'nota', title: 'N'},
-    typeLabel: 'Nota'
+    typeLabel: 'Nota',
+    placement: 'PRIMARY'
   };
   let http: jasmine.SpyObj<any>;
   let ref: jasmine.SpyObj<any>;
   let component: SinergiaFolderRemoveDialogComponent;
 
   beforeEach(() => {
-    http = jasmine.createSpyObj('http', ['moveHierarchyItem']);
+    http = jasmine.createSpyObj('http', ['removeFromHierarchyFolder']);
     ref = jasmine.createSpyObj('ref', ['close']);
     const translate: any = {instant: (key: string) => key};
     component = new SinergiaFolderRemoveDialogComponent(data, ref, http, translate);
   });
 
-  it('toglie il documento indicando la cartella attesa e chiude con true', () => {
-    http.moveHierarchyItem.and.returnValue(of({}));
+  it('collocazione principale: toglie confermando la principale', () => {
+    http.removeFromHierarchyFolder.and.returnValue(of({}));
     component.confirm();
-    expect(http.moveHierarchyItem).toHaveBeenCalledWith('d1', 'nota', undefined, 'f1');
+    expect(http.removeFromHierarchyFolder).toHaveBeenCalledWith('d1', 'nota', 'f1', 'PRIMARY');
+    expect(component.isLink()).toBeFalse();
+    expect(ref.close).toHaveBeenCalledWith(true);
+  });
+
+  it('collegamento: toglie indicando che l\'utente ha confermato il solo collegamento', () => {
+    http.removeFromHierarchyFolder.and.returnValue(of({removed: 'LINK'}));
+    const linked = new SinergiaFolderRemoveDialogComponent({...data, placement: 'LINK'}, ref, http, {instant: (key: string) => key} as any);
+    expect(linked.isLink()).toBeTrue();
+    linked.confirm();
+    expect(http.removeFromHierarchyFolder).toHaveBeenCalledWith('d1', 'nota', 'f1', 'LINK');
     expect(ref.close).toHaveBeenCalledWith(true);
   });
 
   it('su 409 mostra il messaggio di conflitto e resta aperto', () => {
-    http.moveHierarchyItem.and.returnValue(throwError(() => ({status: 409, body: null})));
+    http.removeFromHierarchyFolder.and.returnValue(throwError(() => ({status: 409, body: null})));
     component.confirm();
     expect(component.saveError).toBe('sinergia-client.folders.remove.error-409');
     expect(component.saving).toBeFalse();
@@ -34,7 +45,7 @@ describe('SinergiaFolderRemoveDialogComponent', () => {
   });
 
   it('su altri errori mostra il messaggio generico', () => {
-    http.moveHierarchyItem.and.returnValue(throwError(() => ({status: 500, body: null})));
+    http.removeFromHierarchyFolder.and.returnValue(throwError(() => ({status: 500, body: null})));
     component.confirm();
     expect(component.saveError).toBe('sinergia-client.folders.remove.error');
   });
@@ -43,7 +54,7 @@ describe('SinergiaFolderRemoveDialogComponent', () => {
     component.saving = true;
     component.confirm();
     component.close();
-    expect(http.moveHierarchyItem).not.toHaveBeenCalled();
+    expect(http.removeFromHierarchyFolder).not.toHaveBeenCalled();
     expect(ref.close).not.toHaveBeenCalled();
   });
 

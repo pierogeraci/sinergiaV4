@@ -68,7 +68,9 @@ public class ItemService implements ItemUseCase {
         private final Set<ObjectId> tagMatchedItemIds = new HashSet<>();
         private final Set<ObjectId> assetMatchedItemIds = new HashSet<>();
         private final Map<String, List<SearchMatchFieldLabels.Field>> searchableFieldsByEntity = new HashMap<>();
-        private String queryText;
+        private List<String> queryTerms = List.of();
+        /** Istanze con un tag il cui nome contiene il termine: una sola lettura per termine. */
+        private final Map<String, Set<ObjectId>> tagIdsByTerm = new HashMap<>();
         /** Vincolo della ricerca per referenza, risolto una sola volta per richiesta. */
         private ReferenceConstraint reference;
     }
@@ -127,14 +129,18 @@ public class ItemService implements ItemUseCase {
         // entità richiesta dal chiamante viene sostituita con quelle candidate della gerarchia.
         ObjectId parentSearchId = extractParentSearchFilter(filters);
         if (parentSearchId != null) {
-            // AND_MANDATORY e non AND: il mapper unisce (OR) il blocco AND con quello OR del
-            // chiamante, quindi un filtro AND normale sarebbe aggirabile da un ramo OR e la
-            // cartella mostrerebbe anche item che non le appartengono.
-            filters.add(hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, parentSearchId, AND_MANDATORY));
+            // Il contenuto di una cartella è: item che l'hanno come padre principale OPPURE
+            // item collegati (sinergiaLinkedFolderIds). Il gruppo va fra le restrizioni
+            // obbligatorie (in $and con tutto il resto) e non fra i filtri AND/OR: il mapper
+            // unisce il blocco AND con quello OR del chiamante, quindi un filtro normale sarebbe
+            // aggirabile e la cartella mostrerebbe anche item che non le appartengono.
+            List<LookupFilterExpression> restrictions = new ArrayList<>(criteria.getLookupRestrictions());
+            restrictions.add(folderMembershipExpression(parentSearchId));
+            criteria.setLookupRestrictions(List.copyOf(restrictions));
             entityList = narrowHierarchyCandidates(tenantId, resolveHierarchyCandidateEntities(tenantId),
-                    new org.bson.Document(FIELD_ZOON_PARENT_ID, parentSearchId));
+                    folderMembershipDocument(parentSearchId));
         }
-        applyFolderScopeFilter(filters, tenantId, currentUserInfo);
+        applyFolderScopeFilter(criteria, tenantId, currentUserInfo);
 
         List<ItemDocument> searchResults = new ArrayList<>();
         SearchMatchContext matchContext = new SearchMatchContext();
@@ -201,8 +207,11 @@ public class ItemService implements ItemUseCase {
 
         // Calculate provenance only for the returned, authorized rows. Reuse the property
         // definitions loaded while building the Mongo filters; no per-item database reads.
-        Pattern searchPattern = matchContext.queryText == null ? null
-                : Pattern.compile(Pattern.quote(matchContext.queryText), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        List<Pattern> searchPatterns = matchContext.queryTerms.stream()
+                .map(term -> Pattern.compile(Pattern.quote(term), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE))
+                .toList();
+        Set<String> idTerms = matchContext.queryTerms.stream().filter(ObjectId::isValid)
+                .map(term -> term.toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
         Map<String, Map<String, Object>> originalDataById = new HashMap<>();
         for (ItemDocument item : searchResults) {
             if (item.getId() != null) {
@@ -217,7 +226,10 @@ public class ItemService implements ItemUseCase {
                     originalDataById.get(id),
                     dto.getPermissions() != null ? dto.getPermissions().getVisible() : null,
                     matchContext.searchableFieldsByEntity.get(dto.getEntityName()),
-                    searchPattern));
+                    searchPatterns));
+            if (id != null && idTerms.contains(id)) {
+                labels.add(new Multilingual("Identificativo", "Identifier"));
+            }
             if (tagMatchedIds.contains(id)) {
                 labels.add(new Multilingual("Tag"));
             }
@@ -342,7 +354,7 @@ public class ItemService implements ItemUseCase {
         SearchCriteria criteria = new SearchCriteria(request).clone();
         criteria.getFilters().addAll(scopeFilters);
         // Same translation as search(): totals and rows must apply the identical folder scope.
-        applyFolderScopeFilter(criteria.getFilters(), tenantId, currentUserInfo);
+        applyFolderScopeFilter(criteria, tenantId, currentUserInfo);
         SearchMatchContext countContext = new SearchMatchContext();
         countContext.reference = resolveReferenceSearchFilter(criteria.getFilters(), tenantId, currentUserInfo);
         // Expand once per request, not once per 500 candidates. No provenance probes or DTOs.
@@ -817,8 +829,9 @@ public class ItemService implements ItemUseCase {
      * risposta "non trovato" in entrambi i casi, per non rivelarne l'esistenza) fanno fallire la
      * ricerca invece di ricadere su "nessun filtro", che mostrerebbe tutto.</p>
      */
-    private void applyFolderScopeFilter(List<SearchFilter> filters, String tenantId,
+    private void applyFolderScopeFilter(SearchCriteria criteria, String tenantId,
                                         Map<String, Object> currentUserInfo) throws CloneNotSupportedException {
+        List<SearchFilter> filters = criteria.getFilters();
         if (filters == null) {
             return;
         }
@@ -872,8 +885,68 @@ public class ItemService implements ItemUseCase {
             }
         }
 
-        filters.add(hierarchyFieldFilter(includeSubfolders ? FIELD_ZOON_ANCESTORS : FIELD_ZOON_PARENT_ID,
-                IN, new ArrayList<>(folderIds), AND_MANDATORY));
+        // Appartenenza all'ambito: collocazione principale OPPURE collegamento. Gli antenati
+        // seguono solo il padre principale, quindi con le sottocartelle un item collegato a una
+        // cartella del sottoalbero si trova solo conoscendo gli id di quelle cartelle: si
+        // leggono una volta (solo id, senza filtro di accesso: è un vincolo strutturale, la
+        // visibilità di ogni riga resta decisa dalla ricerca) e si usano nel ramo dei collegati.
+        Set<ObjectId> linkTargets = new LinkedHashSet<>(folderIds);
+        if (includeSubfolders) {
+            linkTargets.addAll(descendantFolderIds(folderIds, folderFlags, tenantId));
+        }
+        List<LookupFilterExpression> restrictions = new ArrayList<>(criteria.getLookupRestrictions());
+        restrictions.add(LookupFilterExpression.group(true, List.of(
+                LookupFilterExpression.leaf(hierarchyFieldFilter(
+                        includeSubfolders ? FIELD_ZOON_ANCESTORS : FIELD_ZOON_PARENT_ID,
+                        IN, new ArrayList<>(folderIds), AND_MANDATORY)),
+                LookupFilterExpression.leaf(hierarchyFieldFilter(FIELD_ZOON_LINKED_FOLDER_IDS,
+                        IN, new ArrayList<>(linkTargets), AND_MANDATORY)))));
+        criteria.setLookupRestrictions(List.copyOf(restrictions));
+    }
+
+    /** Pagina di lettura degli id delle sottocartelle di un ambito di ricerca. */
+    private static final int FOLDER_SCOPE_DESCENDANT_PAGE_SIZE = 1000;
+
+    /** Id di tutte le cartelle discendenti (a ogni livello) delle cartelle indicate. */
+    private Set<ObjectId> descendantFolderIds(Set<ObjectId> folderIds, Map<String, Boolean> folderFlags, String tenantId) {
+        List<String> folderEntities = narrowHierarchyCandidates(tenantId, resolveHierarchyCandidateEntities(tenantId).stream()
+                .filter(name -> Boolean.TRUE.equals(folderFlags.get(name))).toList(),
+                new org.bson.Document(FIELD_ZOON_ANCESTORS, new org.bson.Document("$in", new ArrayList<>(folderIds))));
+        Set<ObjectId> descendants = new LinkedHashSet<>();
+        for (String folderEntity : folderEntities) {
+            for (int page = 0; ; page++) {
+                SearchCriteria descendantsCriteria = new SearchCriteria();
+                descendantsCriteria.setPageNumber(page);
+                descendantsCriteria.setPageSize(FOLDER_SCOPE_DESCENDANT_PAGE_SIZE);
+                descendantsCriteria.setSortOrder(new SearchSortOrder("_id", SearchSortDirection.ASC));
+                descendantsCriteria.setFilters(new ArrayList<>(List.of(hierarchyFieldFilter(
+                        FIELD_ZOON_ANCESTORS, IN, new ArrayList<>(folderIds), AND_MANDATORY))));
+                List<ItemDocument> rows = mongoDbOutputPort.searchProjected(descendantsCriteria, tenantId,
+                        folderEntity + INSTANCES, ItemDocument.class, "_id");
+                rows.stream().map(ItemDocument::getId).filter(Objects::nonNull).forEach(descendants::add);
+                if (rows.size() < FOLDER_SCOPE_DESCENDANT_PAGE_SIZE) {
+                    break;
+                }
+            }
+        }
+        return descendants;
+    }
+
+    /**
+     * Appartenenza a una cartella: padre principale oppure cartella collegata. Un item non può
+     * avere la stessa cartella in entrambi i ruoli, quindi nessuna riga compare due volte.
+     */
+    private LookupFilterExpression folderMembershipExpression(ObjectId folderId) {
+        return LookupFilterExpression.group(true, List.of(
+                LookupFilterExpression.leaf(hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, folderId, AND_MANDATORY)),
+                LookupFilterExpression.leaf(hierarchyFieldFilter(FIELD_ZOON_LINKED_FOLDER_IDS, EQ, folderId, AND_MANDATORY))));
+    }
+
+    /** Stessa condizione di {@link #folderMembershipExpression} per la scoperta delle collection. */
+    private org.bson.Document folderMembershipDocument(ObjectId folderId) {
+        return new org.bson.Document("$or", List.of(
+                new org.bson.Document(FIELD_ZOON_PARENT_ID, folderId),
+                new org.bson.Document(FIELD_ZOON_LINKED_FOLDER_IDS, folderId)));
     }
 
     private SearchFilter hierarchyFieldFilter(String fieldName, SearchOperationType operationType, Object value) {
@@ -930,12 +1003,13 @@ public class ItemService implements ItemUseCase {
         List<String> candidates = resolveHierarchyCandidateEntities(tenantId);
         ensureHierarchyIndexes(tenantId, candidates);
         SearchCriteriaDTO criteria = new SearchCriteriaDTO();
-        criteria.setEntityList(narrowHierarchyCandidates(tenantId, candidates,
-                new org.bson.Document(FIELD_ZOON_PARENT_ID, parent)));
+        // Stesso filtro virtuale della lista della cartella: figli diretti più item collegati;
+        // search() sostituisce l'elenco entità con le candidate della gerarchia.
+        criteria.setEntityList(new ArrayList<>(candidates));
         criteria.setPageNumber(pageNumber);
         criteria.setPageSize(pageSize);
         criteria.setFilters(new ArrayList<>(List.of(
-                hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, EQ, parent))));
+                hierarchyFieldFilter(VIRTUAL_FIELD_PARENT_SEARCH, EQ, parentId))));
         RawPageInfo raw = new RawPageInfo();
         List<ItemDTO> children = search(criteria, tenantId, currentUserInfo, raw);
         Map<String, Boolean> folderFlagByEntityName = buildEntityFolderFlagMap(tenantId);
@@ -1115,7 +1189,7 @@ public class ItemService implements ItemUseCase {
     }
 
     /**
-     * Tipi di contenuto (con conteggio) fra i figli diretti di più cartelle, con una sola
+     * Tipi di contenuto (con conteggio) fra i figli diretti e gli item collegati di più cartelle, con una sola
      * aggregazione per entità candidata invece di caricare e mappare ogni figlio.
      *
      * <p>Conteggi esatti e identici alla lista dei figli: stessi filtri di search() (padre,
@@ -1149,33 +1223,38 @@ public class ItemService implements ItemUseCase {
             countsByParent.put(id.toHexString(), new TreeMap<>());
         }
 
-        SearchCriteria criteria = new SearchCriteria();
-        criteria.setFilters(new ArrayList<>(List.of(
-                hierarchyFieldFilter(FIELD_ZOON_PARENT_ID, IN, new ArrayList<>(ids), AND_MANDATORY))));
         String profileId = currentProfileId(currentUserInfo);
         Map<String, SinergiaEntity> entityCache = new HashMap<>();
         Map<List<SinergiaPolicy>, Boolean> policyAccessCache = new HashMap<>();
         List<String> allCandidates = resolveHierarchyCandidateEntities(tenantId);
         ensureHierarchyIndexes(tenantId, allCandidates);
-        List<String> candidates = narrowHierarchyCandidates(tenantId, allCandidates,
-                new org.bson.Document(FIELD_ZOON_PARENT_ID, new org.bson.Document("$in", new ArrayList<>(ids))));
-        for (String candidate : candidates) {
-            String collectionName = candidate + INSTANCES;
-            List<ItemVisibilityCount> deniedGroups = new ArrayList<>();
-            for (GroupedItemVisibilityCount grouped : mongoDbOutputPort.countItemVisibilityGroupsBy(
-                    criteria, tenantId, collectionName, FIELD_ZOON_PARENT_ID)) {
-                ItemVisibilityCount group = grouped.visibility();
-                if (policyGrantsGroup(group, tenantId, currentUserInfo, entityCache, policyAccessCache)) {
-                    addChildCount(countsByParent, grouped.groupValue(), group);
-                } else {
-                    deniedGroups.add(group);
-                }
-            }
-            if (!deniedGroups.isEmpty() && profileId != null) {
+        // Due passate: figli principali e item collegati. Un item non ha mai la stessa cartella
+        // in entrambi i ruoli, quindi sommare non conta nessuno due volte: il totale coincide
+        // con le righe della lista della cartella (padre principale OPPURE collegato).
+        for (String groupField : List.of(FIELD_ZOON_PARENT_ID, FIELD_ZOON_LINKED_FOLDER_IDS)) {
+            SearchCriteria criteria = new SearchCriteria();
+            criteria.setFilters(new ArrayList<>(List.of(
+                    hierarchyFieldFilter(groupField, IN, new ArrayList<>(ids), AND_MANDATORY))));
+            List<String> candidates = narrowHierarchyCandidates(tenantId, allCandidates,
+                    new org.bson.Document(groupField, new org.bson.Document("$in", new ArrayList<>(ids))));
+            for (String candidate : candidates) {
+                String collectionName = candidate + INSTANCES;
+                List<ItemVisibilityCount> deniedGroups = new ArrayList<>();
                 for (GroupedItemVisibilityCount grouped : mongoDbOutputPort.countItemVisibilityGroupsBy(
-                        sharedWithProfile(criteria, profileId), tenantId, collectionName, FIELD_ZOON_PARENT_ID)) {
-                    if (inDeniedGroups(grouped.visibility(), deniedGroups)) {
-                        addChildCount(countsByParent, grouped.groupValue(), grouped.visibility());
+                        criteria, tenantId, collectionName, groupField)) {
+                    ItemVisibilityCount group = grouped.visibility();
+                    if (policyGrantsGroup(group, tenantId, currentUserInfo, entityCache, policyAccessCache)) {
+                        addChildCount(countsByParent, grouped.groupValue(), group);
+                    } else {
+                        deniedGroups.add(group);
+                    }
+                }
+                if (!deniedGroups.isEmpty() && profileId != null) {
+                    for (GroupedItemVisibilityCount grouped : mongoDbOutputPort.countItemVisibilityGroupsBy(
+                            sharedWithProfile(criteria, profileId), tenantId, collectionName, groupField)) {
+                        if (inDeniedGroups(grouped.visibility(), deniedGroups)) {
+                            addChildCount(countsByParent, grouped.groupValue(), grouped.visibility());
+                        }
                     }
                 }
             }
@@ -1202,6 +1281,12 @@ public class ItemService implements ItemUseCase {
     /** Somma un gruppo visibile al suo padre; documenti senza nome entità non sono etichettabili. */
     private static void addChildCount(Map<String, Map<String, Long>> countsByParent, Object parentValue,
                                       ItemVisibilityCount group) {
+        if (parentValue instanceof Collection<?> parents) {
+            // Raggruppamento sull'elenco delle cartelle collegate: il gruppo vale per ciascuna
+            // cartella dell'elenco; quelle non richieste vengono scartate qui sotto.
+            new LinkedHashSet<>(parents).forEach(parent -> addChildCount(countsByParent, parent, group));
+            return;
+        }
         String parentId = parentValue instanceof ObjectId objectId ? objectId.toHexString()
                 : parentValue != null ? String.valueOf(parentValue) : null;
         Map<String, Long> counts = parentId != null ? countsByParent.get(parentId) : null;
@@ -1290,44 +1375,86 @@ public class ItemService implements ItemUseCase {
         return breadcrumb;
     }
 
-    private List<SearchFilter> createSinergiaGeneralSearchFilter(String entityName, Object value, String tenantId,
-                                                             SearchMatchContext matchContext) {
+    @Override
+    public List<HierarchyNodeDTO> getLinkedFolders(String itemId, String tenantId, Map<String, Object> currentUserInfo)
+            throws CloneNotSupportedException {
+        if (itemId == null || !ObjectId.isValid(itemId)) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        List<String> candidateEntities = resolveHierarchyCandidateEntities(tenantId);
+        // Identità verificata: la stessa ricerca con ACE del percorso. Senza accesso all'item
+        // non si leggono nemmeno i collegamenti.
+        ItemDTO self = findItemByIdAcrossEntities(itemId, tenantId, currentUserInfo, candidateEntities, true);
+        if (self == null || self.getEntityName() == null) {
+            throw new ResourceNotFoundBusinessException("ItemDocument not found with id: " + itemId, RESOURCE_ITEM_NOT_FOUND_ERROR_CODE);
+        }
+        // L'elenco non è nell'ItemDTO pubblico: si legge dal documento persistito.
+        ItemDocument document = mongoDbOutputPort.findByIdNotDeleted(new ObjectId(itemId), tenantId,
+                self.getEntityName() + INSTANCES, ItemDocument.class).orElse(null);
+        List<ObjectId> linkedIds = document != null && document.getSinergiaLinkedFolderIds() != null
+                ? document.getSinergiaLinkedFolderIds().stream().filter(Objects::nonNull).distinct()
+                        .filter(id -> !id.equals(document.getSinergiaParentId())).toList()
+                : List.of();
+        if (linkedIds.isEmpty()) {
+            return List.of();
+        }
+        SearchCriteriaDTO foldersCriteria = new SearchCriteriaDTO();
+        foldersCriteria.setEntityList(narrowHierarchyCandidates(tenantId, candidateEntities,
+                new org.bson.Document("_id", new org.bson.Document("$in", new ArrayList<>(linkedIds)))));
+        foldersCriteria.setPageNumber(0);
+        foldersCriteria.setPageSize(linkedIds.size());
+        foldersCriteria.setFilters(new ArrayList<>(List.of(
+                hierarchyFieldFilter("_id", IN, new ArrayList<>(linkedIds)))));
+        Map<String, ItemDTO> visible = new HashMap<>();
+        for (ItemDTO dto : search(foldersCriteria, tenantId, currentUserInfo, null, true)) {
+            Object idValue = dto.getData() != null ? dto.getData().get(PROPERTY_ITEM_ID) : null;
+            if (idValue != null) {
+                visible.put(String.valueOf(idValue), dto);
+            }
+        }
+        Map<String, Boolean> folderFlags = buildEntityFolderFlagMap(tenantId);
+        List<HierarchyNodeDTO> result = new ArrayList<>();
+        for (ObjectId linkedId : linkedIds) {
+            ItemDTO dto = visible.get(linkedId.toHexString());
+            if (dto != null) {
+                result.add(toHierarchyNode(dto, folderFlags));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Vincolo del campo «Cerca» per una entità: ogni termine deve comparire in almeno un campo
+     * ricercabile, oppure essere l'identificativo dell'istanza, il nome di un suo tag o un dato
+     * di un suo file. È un gruppo a sé (non OR_GROUPED), quindi resta in AND con gli altri filtri.
+     */
+    private LookupFilterExpression generalSearchExpression(String entityName, List<String> terms, String tenantId,
+                                                           SearchMatchContext matchContext,
+                                                           List<SearchFilter> assetProbeFilters) {
         SinergiaEntity sinergiaEntity = sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId);
+        List<GeneralSearch.SearchField> fields = GeneralSearch.fields(sinergiaEntity);
+        matchContext.searchableFieldsByEntity.put(entityName,
+                fields.stream().map(GeneralSearch.SearchField::label).toList());
+        List<String> assetPaths = SearchAssetFields.forEntity(sinergiaEntity);
 
-        // Item data lives under the "data." sub-document, so field names must be prefixed.
-        // NOTE: tableColumn is not required — the seeded entities mark properties as
-        // searchable without flagging them as table columns.
-        List<SearchMatchFieldLabels.Field> fields = new ArrayList<>();
-        sinergiaEntity.getProperties().stream()
-                .filter(zoonProperty -> zoonProperty.isSearchable()
-                        && zoonProperty.getType().equals(SinergiaProperty.ZoonPropertyType.STRING)
-                        && zoonProperty.getPropertyName() != null
-                        && !zoonProperty.getPropertyName().isBlank())
-                .map(SearchMatchFieldLabels::fromProperty)
-                .forEach(fields::add);
-
-        // Il titolo persistito è un campo a sé: quando l'entità ha una regola del titolo può
-        // contenere testo che nessuna proprietà riporta (un codice, un prefisso), ed è comunque
-        // il valore mostrato in elenco. Cercarlo qui evita che l'utente non trovi un item
-        // digitando esattamente il titolo che ha davanti.
-        fields.add(new SearchMatchFieldLabels.Field(PROPERTY_TITLE, new Multilingual("Titolo", "Title")));
-
-        sinergiaEntity.getStructuredProperties().stream()
-                .flatMap(zoonStructuredProperty -> zoonStructuredProperty.getProperties().stream())
-                .filter(zoonProperty -> zoonProperty.isSearchable()
-                        && zoonProperty.getType().equals(SinergiaProperty.ZoonPropertyType.STRING)
-                        && zoonProperty.getPropertyName() != null
-                        && !zoonProperty.getPropertyName().isBlank())
-                .map(SearchMatchFieldLabels::fromProperty)
-                .forEach(fields::add);
-
-        // La lista non è mai vuota (il titolo c'è sempre): un'entità senza proprietà stringa
-        // ricercabili resta cercabile per titolo invece di ricadere in una ricerca che, senza
-        // alcun campo su cui filtrare, restituirebbe l'intero elenco.
-        matchContext.queryText = String.valueOf(value);
-        matchContext.searchableFieldsByEntity.put(entityName, fields);
-        return SearchFilter.searchFilterSinergiaGeneralSearch(
-                fields.stream().map(field -> DATA + field.name()).toList(), value);
+        List<LookupFilterExpression> perTerm = new ArrayList<>();
+        for (String term : terms) {
+            List<LookupFilterExpression> alternatives = new ArrayList<>(GeneralSearch.fieldAlternatives(fields, term));
+            if (ObjectId.isValid(term)) {
+                // Identificativo dell'istanza: confronto esatto, mai «contiene».
+                alternatives.add(GeneralSearch.leaf("_id", EQ, new ObjectId(term)));
+            }
+            Set<ObjectId> tagged = matchContext.tagIdsByTerm.computeIfAbsent(term, t -> findTaggedItemIds(tenantId, t));
+            if (!tagged.isEmpty()) {
+                alternatives.add(GeneralSearch.leaf("_id", IN, new ArrayList<>(tagged)));
+            }
+            for (String assetPath : assetPaths) {
+                alternatives.add(GeneralSearch.leaf(assetPath, CONTAINS, term));
+                assetProbeFilters.add(new SearchFilter(assetPath, CONTAINS, OR_GROUPED, term));
+            }
+            perTerm.add(LookupFilterExpression.group(true, alternatives));
+        }
+        return LookupFilterExpression.group(false, perTerm);
     }
 
     @FunctionalInterface
@@ -1489,46 +1616,72 @@ public class ItemService implements ItemUseCase {
         final Object assetValue = assetSearchValue;
         filters.removeIf(sf -> VIRTUAL_FIELD_ASSET_SEARCH.equals(sf.getFieldName()));
 
+        // Con il campo «Cerca» i termini e i filtri tag/file espliciti formano un'unica
+        // espressione (testo OPPURE tag OPPURE file, come prima); senza, vale il percorso legacy.
+        List<String> generalTerms = List.of();
+        if (generalValue != null) {
+            generalTerms = GeneralSearch.terms(String.valueOf(generalValue));
+            if (generalTerms.isEmpty() && !String.valueOf(generalValue).isBlank()) {
+                generalTerms = List.of(String.valueOf(generalValue).trim());
+            }
+        }
+        final boolean general = !generalTerms.isEmpty();
+        matchContext.queryTerms = generalTerms;
+        for (String term : generalTerms) {
+            matchContext.tagMatchedItemIds.addAll(
+                    matchContext.tagIdsByTerm.computeIfAbsent(term, t -> findTaggedItemIds(tenantId, t)));
+        }
+
         // Tag search: resolve matching item IDs from tagInstances and add an IN filter on _id.
         // This is done once (not per-entity) because tags reference items cross-entity.
+        Set<ObjectId> explicitTagIds = null;
         if (tagValue != null) {
-            matchContext.tagMatchedItemIds.addAll(addTagSearchFilter(criteria, tenantId, String.valueOf(tagValue)));
+            if (general) {
+                explicitTagIds = findTaggedItemIds(tenantId, String.valueOf(tagValue));
+                matchContext.tagMatchedItemIds.addAll(explicitTagIds);
+            } else {
+                matchContext.tagMatchedItemIds.addAll(addTagSearchFilter(criteria, tenantId, String.valueOf(tagValue)));
+            }
         }
 
         SearchCriteria criteriaNew;
         for (String entityName : entityList) {
             List<SearchFilter> assetFilters = assetValue != null
                     ? createSinergiaAssetSearchFilter(entityName, assetValue, tenantId) : List.of();
-            if (generalValue != null || assetValue != null || folderValue != null || matchContext.reference != null) {
+            List<SearchFilter> assetProbeFilters = new ArrayList<>(assetFilters);
+            if (general || assetValue != null || folderValue != null || matchContext.reference != null) {
                 criteriaNew = criteria.clone();
+                List<LookupFilterExpression> restrictions = new ArrayList<>(criteriaNew.getLookupRestrictions());
                 if (matchContext.reference != null) {
-                    List<LookupFilterExpression> restrictions = new ArrayList<>(criteriaNew.getLookupRestrictions());
                     restrictions.add(referenceRestriction(entityName, matchContext.reference, tenantId));
-                    criteriaNew.setLookupRestrictions(List.copyOf(restrictions));
                 }
                 if (folderValue != null) {
                     criteriaNew.getFilters().addAll(FolderInsertSearch.filters(
                             sinergiaEntityUseCase.findByNameLastVersion(entityName, tenantId),
                             String.valueOf(folderValue)));
                 }
-                if (generalValue != null) {
-                    criteriaNew.getFilters().addAll(createSinergiaGeneralSearchFilter(entityName, generalValue, tenantId, matchContext));
+                if (general) {
+                    List<LookupFilterExpression> alternatives = new ArrayList<>();
+                    alternatives.add(generalSearchExpression(entityName, generalTerms, tenantId, matchContext,
+                            assetProbeFilters));
+                    if (explicitTagIds != null && !explicitTagIds.isEmpty()) {
+                        alternatives.add(GeneralSearch.leaf("_id", IN, new ArrayList<>(explicitTagIds)));
+                    }
+                    assetFilters.forEach(filter -> alternatives.add(LookupFilterExpression.leaf(filter)));
+                    restrictions.add(LookupFilterExpression.group(true, alternatives));
+                } else {
+                    criteriaNew.getFilters().addAll(assetFilters);
                 }
-                criteriaNew.getFilters().addAll(assetFilters);
+                criteriaNew.setLookupRestrictions(List.copyOf(restrictions));
             } else {
                 criteriaNew = criteria;
             }
-            visitor.visit(entityName, criteriaNew, assetFilters);
+            visitor.visit(entityName, criteriaNew, assetProbeFilters);
         }
     }
 
-    /**
-     * Queries the tagInstances collection for tags whose name contains {@code tagText},
-     * collects the linked item IDs and adds an IN filter on {@code _id} to the given criteria.
-     * If no matching tags are found, a never-match filter is added so that the search
-     * returns no results (instead of silently returning everything).
-     */
-    private Set<ObjectId> addTagSearchFilter(SearchCriteria criteria, String tenantId, String tagText) {
+    /** Identificativi delle istanze che hanno un tag il cui nome contiene il testo. */
+    private Set<ObjectId> findTaggedItemIds(String tenantId, String tagText) {
         SearchCriteria tagCriteria = new SearchCriteria();
         SearchFilter nameFilter = new SearchFilter(DATA + PROPERTY_NAME, CONTAINS, AND, tagText);
         tagCriteria.setFilters(new ArrayList<>(List.of(nameFilter)));
@@ -1564,6 +1717,18 @@ public class ItemService implements ItemUseCase {
         } catch (Exception e) {
             log.warn("addTagSearchFilter: tag lookup failed for '{}': {}", tagText, e.getMessage());
         }
+        return matchingItemIds;
+    }
+
+    /**
+     * Queries the tagInstances collection for tags whose name contains {@code tagText},
+     * collects the linked item IDs and adds an IN filter on {@code _id} to the given criteria.
+     * If no matching tags are found, a never-match filter is added so that the search
+     * returns no results (instead of silently returning everything).
+     */
+    private Set<ObjectId> addTagSearchFilter(SearchCriteria criteria, String tenantId, String tagText) {
+        Set<ObjectId> matchingItemIds = findTaggedItemIds(tenantId, tagText);
+
 
         // Use OR_GROUPED so this IN constraint is OR-ed with the general/asset text-search
         // filters rather than AND-ed.  The intended semantics are: return items that match
@@ -1769,6 +1934,18 @@ public class ItemService implements ItemUseCase {
      * ricerca (definizione corrente dell'entità → Policy → ACE/Job → permessi). Le operazioni di
      * scrittura la usano per autorizzarsi lato server, senza fidarsi di quanto deciso dal client.
      */
+    @Override
+    public boolean isItemAccessible(String itemId, String entityName, String tenantId, Map<String, Object> currentUserInfo) {
+        if (itemId == null || !ObjectId.isValid(itemId) || entityName == null) {
+            return false;
+        }
+        try {
+            return findItemByIdAcrossEntities(itemId, tenantId, currentUserInfo, List.of(entityName), true) != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     @Override
     public ItemPermissionsDTO getEffectiveItemPermissions(String itemId, String tenantId, String collectionName,
             Map<String, Object> currentUserInfo) {
@@ -2533,7 +2710,9 @@ public class ItemService implements ItemUseCase {
 
         LinkedHashMap<String, List<String>> requiredAssetItemDTO = getRequiredAssetItemDTO(sinergiaEntity, tenantId, currentUserInfo);
 
-        ItemDTO itemDTO = new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO, sinergiaEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, sinergiaEntity.getId(), null, new ArrayList<>());
+        ItemDTO itemDTO = new ItemDTO(data, permissionsItemDTO, actionsItemDTO, requiredAssetItemDTO,
+                sinergiaEntity.getEntityName().equals(ZOON_NOTE) ? NOTE : ENTITY, sinergiaEntity.getId(), null,
+                new ArrayList<>(), new ArrayList<>());
         // Fase gerarchia a cartelle: il padre scelto dall'utente in fase di creazione (via la
         // creationOptions/UI del browser gerarchico) viene solo "proposto" qui, cosi il client lo
         // riporta indietro invariato sull'ItemDTO al momento del salvataggio. La validazione reale

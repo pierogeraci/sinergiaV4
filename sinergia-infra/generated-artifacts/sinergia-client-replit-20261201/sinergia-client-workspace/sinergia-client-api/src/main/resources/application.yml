@@ -1,0 +1,73 @@
+server:
+  port: ${SERVER_PORT:8091}
+  max-http-header-size: 16KB
+  error:
+    whitelabel:
+      enabled: false
+    include-stacktrace: never
+    include-message: never
+  tomcat:
+    connection-timeout: 20s
+    max-swallow-size: 22MB
+  servlet:
+    context-path: /sinergia-client-api
+
+spring:
+  application:
+    name: sinergia-client-api
+  jackson:
+    parser:
+      strict-duplicate-detection: true
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+  servlet:
+    multipart:
+      max-file-size: ${CLIENT_API_FILE_BYTES:104857600}
+      max-request-size: 104923136
+      file-size-threshold: 1MB
+
+client-api:
+  documents:
+    entity-name: ${CLIENT_API_DOCUMENT_ENTITY:document}
+    key-property: ${CLIENT_API_DOCUMENT_KEY:id_documento}
+    content-name: ${CLIENT_API_DOCUMENT_CONTENT:AssetDocument}
+    title-property: ${CLIENT_API_DOCUMENT_TITLE:titolo}
+    size-property: ${CLIENT_API_DOCUMENT_SIZE:dimensione_byte}
+    hash-property: ${CLIENT_API_DOCUMENT_HASH:hash}
+    hash-algorithm-property: ${CLIENT_API_DOCUMENT_HASH_ALGORITHM:hash_algoritmo}
+  engine:
+    url: ${SINERGIA_ENGINE_API_URL:http://127.0.0.1:8085}
+    connect-timeout-ms: 3000
+    read-timeout-ms: 120000
+    identity-read-timeout-ms: 10000
+  integrations:
+    registry-path: ${CLIENT_API_INTEGRATIONS_REGISTRY_PATH:}
+    private-key-path: ${API_INTEGRATIONS_PRIVATE_KEY_PATH:}
+    issuer: ${LOCAL_JWT_ISSUER:http://localhost:8085/local-auth}
+  limits:
+    json-bytes: 262144
+    file-bytes: ${CLIENT_API_FILE_BYTES:104857600}
+    requests-per-minute: 120
+    tracked-clients: 10000
+    concurrent-requests: 4
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  level:
+    org.springframework.web: WARN
+    it.csa.sinergia.clientapi: INFO
+  file:
+    name: logs/sinergia-client-api.log
