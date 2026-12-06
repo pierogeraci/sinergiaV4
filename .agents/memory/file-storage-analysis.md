@@ -14,3 +14,7 @@ Direzione proposta (non approvata): catalogo file in Mongo + porta neutra per il
 **Why:** l'utente vuole poter scegliere l'archivio per installazione, anche il filesystem Linux, con terabyte di allegati.
 
 **How to apply:** sostituisce il passo 14 del piano OpenSearch con sotto-passi (catalogo e porta neutra, flussi lungo la catena, tre adattatori, integrità e pulizia orfani); eseguire solo su indicazione dell'utente.
+
+## Vincolo aggiunto dall'utente (06/12/2026)
+
+Un'installazione già fatta su GridFS deve poter ricevere la modifica **senza alcun cambiamento ai dati salvati**. Risposta data: possibile se posto come requisito; il catalogo resta la collection dei file GridFS esistente, letta così com'è; i campi nuovi (tipo di archivio, impronta) sono facoltativi e la loro assenza significa «GridFS, impronta non calcolata»; identificativi dei file invariati; nessuno script di migrazione obbligatorio. Non introdurre quindi una collection di catalogo separata che richieda di travasare i dati esistenti, e conservare le anomalie note dei dati legacy (versione come testo, allegati senza pratica collegata).
