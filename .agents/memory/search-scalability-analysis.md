@@ -25,3 +25,9 @@ Direzione proposta (non ancora approvata né implementata): Mongo fonte di verit
 Gli eventi esistenti riguardano solo la configurazione (non gli item) e risultano quasi tutti in stato PENDING: non sono riusabili così come sono per alimentare l'indice.
 
 Precisazioni dell'utente: i terabyte sono soprattutto file allegati; i modelli LLM e di embedding possono essere locali oppure un servizio esterno, a scelta dell'installazione. Conseguenze: i dati strutturati restano piccoli (il problema di Mongo è GridFS, non le pratiche); il fornitore dei modelli va reso configurabile, ma il modello di embedding è legato all'indice (cambiarlo richiede rigenerare tutti i vettori).
+
+## Alternativa valutata: MongoDB Search (mongot) su Community
+
+Verificato sul sito MongoDB il 06/12/2026: disponibilità generale dal 30/06/2026, licenza SSPL, processo separato accanto a mongod; la documentazione indica server 8.3.4+ con mongot 1.70.1+ (tabella Kubernetes; minimo per Linux diretto da verificare). L'installazione attuale è MongoDB 7.0: serve un aggiornamento a tappe e la verifica di driver/Spring Data.
+
+Punti che decidono: elimina indicizzatore e sincronizzazione esterni, ma gli indici sono per collection (una per entità qui) e la ricerca fra entità richiederebbe unioni lente o una collection di ricerca unica; testo dei file e vettori finirebbero dentro MongoDB. Scelta fra mongot e OpenSearch non ancora presa dall'utente: la porta di ricerca dell'engine deve restare indipendente dal motore.
