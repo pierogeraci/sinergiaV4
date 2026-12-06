@@ -182,3 +182,4 @@
 - [Ordine colonne tabella](table-column-order.md) — oggi = posizione nell'array properties (la modifica sposta in fondo); proposta: lista ordinata per nome sull'entità.
 - [Campi derivati e controlli di uguaglianza](derived-fields-equality-check.md) — policyKey arricchito in lettura ma assente nel DTO: il PUT entità rifiuta i workflow come "modificati".
 - [Ricerca per referenza](reference-search-design.md) — cercare per itemId, destinazioni per nome (versioni ritirate), OR_GROUPED è un gruppo unico: usare lookupRestrictions.
+- [Scalabilità della ricerca](search-scalability-analysis.md) — niente full-text: "contiene" via regex, gli indici sui campi non lo accelerano; text index cambia semantica; misurare a volume.
