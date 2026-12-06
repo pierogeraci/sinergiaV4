@@ -37,7 +37,7 @@ Stato: **proposto, non approvato né implementato**. L'utente lancia i passi con
 11. Interfacce: paginazione, conteggi con tetto, errore di ricerca non disponibile; Admin: stato e comando di reindicizzazione — client UI, client UI doc, admin UI — media.
 12. Attivazione per installazione e ritiro della modalità ombra — engine, infra — bassa.
 13. MongoDB: indici mirati, limiti e timeout, pulizia eventi — engine, infra — media.
-14. File su storage a oggetti: adattatore dietro la porta file, doppia lettura, migrazione verificata — engine, infra — alta.
+14. Sostituito dal piano dedicato in `file-storage-plan.md` (passi F0–F13).
 15. Estrazione testo dai file (Tika, OCR) in coda riprendibile e ricerca nel contenuto — indicizzatore, engine — alta.
 16. Frammenti, embedding e indice vettoriale con fornitore configurabile — indicizzatore, infra — alta.
 17. RAG: ricerca ibrida filtrata, chiamata al modello, citazioni, interfaccia — engine o servizio nuovo, client UI — alta.

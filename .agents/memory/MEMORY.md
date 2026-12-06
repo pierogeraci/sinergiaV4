@@ -186,3 +186,4 @@
 - [Piano OpenSearch a passi](search-scalability-plan.md) — 19 passi proposti con regole fisse; eseguire solo il passo indicato dall’utente, poi fermarsi.
 - [Fase del prodotto](product-stage.md) — nessun cliente in produzione, una sola installazione in collaudo: preferire il disegno pulito alla retrocompatibilità.
 - [Archiviazione file](file-storage-analysis.md) — solo GridFS oggi, porta non sostituibile; proposti tre archivi dietro contratto unico; MinIO Community archiviato: parlare di S3 compatibile.
+- [Piano archiviazione file](file-storage-plan.md) — passi F0–F13 da eseguire uno alla volta su indicazione dell’utente; modulo S3 predisposto ma sospeso.
