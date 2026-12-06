@@ -23,3 +23,5 @@ Analisi richiesta dall'utente in sola lettura (nessuna modifica eseguita). Punti
 Direzione proposta (non ancora approvata né implementata): Mongo fonte di verità, OpenSearch per ricerca/liste/conteggi/vettori, indicizzatore separato alimentato da change stream con reindicizzazione completa, autorizzazioni come filtro sulla chiave policy risolta a query time con ricontrollo sull'engine, nessun ripiego silenzioso sulle regex Mongo se OpenSearch è fermo.
 
 Gli eventi esistenti riguardano solo la configurazione (non gli item) e risultano quasi tutti in stato PENDING: non sono riusabili così come sono per alimentare l'indice.
+
+Precisazioni dell'utente: i terabyte sono soprattutto file allegati; i modelli LLM e di embedding possono essere locali oppure un servizio esterno, a scelta dell'installazione. Conseguenze: i dati strutturati restano piccoli (il problema di Mongo è GridFS, non le pratiche); il fornitore dei modelli va reso configurabile, ma il modello di embedding è legato all'indice (cambiarlo richiede rigenerare tutti i vettori).
