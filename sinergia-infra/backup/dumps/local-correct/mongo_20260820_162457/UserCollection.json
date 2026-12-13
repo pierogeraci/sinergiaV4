@@ -4,10 +4,10 @@
       "$oid": "6a8160467b8e31c3ff23160e"
     },
     "keycloakId": "local-admin-uuid-001",
-    "firstName": "Piero",
-    "lastName": "Geraci",
+    "firstName": "Utente",
+    "lastName": "Demo104",
     "username": "admin",
-    "email": "piero.geraci@gmail.com",
+    "email": "utente104@example.com",
     "enabled": true,
     "searchable": true,
     "roleList": [
