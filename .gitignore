@@ -34,3 +34,7 @@ sinergia-utils/target/
 # Prova editor BPMN: pacchetti npm scaricati, artefatti generati
 /docs/prova-editor-bpmn/.cache/
 /docs/prova-editor-bpmn/out/
+
+# Chiavi RSA del JWT locale: generate al primo avvio, mai versionate
+/sinergia-infra/config/local-jwt/*.pem
+/sinergia-infra/local-windows/keys/*.pem

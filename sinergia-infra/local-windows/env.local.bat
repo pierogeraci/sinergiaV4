@@ -32,6 +32,8 @@ set AUTH_MODE=local
 REM --- Chiavi RSA per JWT locale (usate da sinergia-client e sinergia-engine) ---
 set LOCAL_JWT_PRIVATE_KEY_PATH=%SINERGIA_HOME%keys\private_pkcs8.pem
 set LOCAL_JWT_PUBLIC_KEY_PATH=%SINERGIA_HOME%keys\public.pem
+REM Non versionate: generate al primo avvio se mancano
+call "%~dp0ensure-local-jwt-keys.bat"
 
 REM --- KIE Server (WildFly) ---
 REM Adatta WILDFLY_HOME alla tua installazione locale (cartella che contiene \bin\standalone.bat)
