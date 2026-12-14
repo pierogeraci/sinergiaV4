@@ -52,6 +52,14 @@ export SPRING_DATA_MONGODB_URI="${MONGODB_URI}"
 # --------------------------------------------------------------------------
 export AUTH_MODE="${AUTH_MODE:-local}"
 
+# Chiavi RSA del JWT locale: non versionate, generate al primo avvio se mancano
+# (sinergia-infra/scripts/ensure-local-jwt-keys.sh).
+export LOCAL_JWT_DIR="${LOCAL_JWT_DIR:-$SINERGIA_ROOT/sinergia-infra/config/local-jwt}"
+export LOCAL_JWT_PRIVATE_KEY_PATH="${LOCAL_JWT_PRIVATE_KEY_PATH:-$LOCAL_JWT_DIR/private_pkcs8.pem}"
+export LOCAL_JWT_PUBLIC_KEY_PATH="${LOCAL_JWT_PUBLIC_KEY_PATH:-$LOCAL_JWT_DIR/public.pem}"
+export API_INTEGRATIONS_PRIVATE_KEY_PATH="${API_INTEGRATIONS_PRIVATE_KEY_PATH:-$LOCAL_JWT_PRIVATE_KEY_PATH}"
+bash "$SINERGIA_ROOT/sinergia-infra/scripts/ensure-local-jwt-keys.sh" "$LOCAL_JWT_DIR"
+
 # --------------------------------------------------------------------------
 # KIE Server (WildFly)
 # --------------------------------------------------------------------------
