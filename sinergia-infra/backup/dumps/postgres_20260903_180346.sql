@@ -1808,7 +1808,7 @@ COPY zoon_configurator.cfz_flt_tab (ide_cfz_flt, ide_ppo, nom_flt, lbl_mul_lng, 
 --
 
 COPY zoon_configurator.cfz_ser_eml_tab (ide_cfz_ser_eml, ide_ppo, tpl_cfz, tpl_inv_cfz, flg_tls, idz_eml_mit, tpl_srv_usc, idz_nom_srv_usc, prt_srv_usc, usd_utn, pwd_utn, flg_att) FROM stdin;
-1	\N	ALL	EMAIL	1	applicationTech8@gmail.com	smtp	smtp.gmail.com	587	applicationTech8@gmail.com	applicationtech	1
+1	\N	ALL	EMAIL	1	utente647@example.com	smtp	smtp.gmail.com	587	utente647@example.com	changeme	1
 \.
 
 
@@ -1817,7 +1817,7 @@ COPY zoon_configurator.cfz_ser_eml_tab (ide_cfz_ser_eml, ide_ppo, tpl_cfz, tpl_i
 --
 
 COPY zoon_configurator.cfz_sis_fwk_tab (ide_cfz_sis_fwk, ide_ppo, idz_nom_srv, prt_srv, url_web, url_dom, usd_utn_adm, pwd_utn_adm) FROM stdin;
-1	1	localhost	8085	/ws-impl	localhost	admin	eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJQQHNzdzByZEFkbSJ9.qC2UxagMYyzvevYdejjcM7RcVpUjAm-r8AUpkLMaGPEF3DG8UnOJvnYpfNkGwNAC
+1	1	localhost	8085	/ws-impl	localhost	admin	changeme
 \.
 
 
@@ -1987,7 +1987,7 @@ COPY zoon_user_manager.ana_pfl_utn_tab (ide_pfl_utn, ide_ppo, jcr_uuid, ses_crm)
 --
 
 COPY zoon_user_manager.ana_ppo_tab (ide_ppo, nom_ppo, idz_ppo, num_tel, idz_eml, idz_pec, sit_web, ref_nom, ref_num_tel, ref_num_cel, ref_idz_eml, flg_att, ref_nom_int, blb_fil_img) FROM stdin;
-1	Humanativa S.p.A.	\N	\N	piero.geraci@humanativaspa.it	\N	\N	Piero Geraci	\N	\N	\N	1	Direttore Tecnico	\N
+1	Humanativa S.p.A.	\N	\N	utente264@example.com	\N	\N	Utente Demo104	\N	\N	\N	1	Direttore Tecnico	\N
 \.
 
 
@@ -2029,9 +2029,9 @@ COPY zoon_user_manager.ana_utn_onl_tab (ide_utn_onl, ide_utn, unc_key, sis, tms_
 --
 
 COPY zoon_user_manager.ana_utn_tab (ide_utn, ide_ppo, jcr_uuid, usd_utn, idz_eml, blb_fil_img, nom_fil_img, ets_fil_img, ses_crm, pwd_hash, first_name, last_name) FROM stdin;
-1	1	local-test-uuid-001	testadmin	testadmin@example.com	\N	\N	\N	\N	$2a$10$cqYc/eyTwn64FNlyJAdPI.5ZDy7/beaNT5kXmWuYMnkpGJNQRQtxy	\N	\N
-3	1	ffe16281-17a0-412a-b757-add3421f1c24	e2euser-QlSe	e2euser-QlSe@test.local	\N	\N	\N	\N	$2a$10$9nQOcYV5mxH1Z.XiImgDoOVZY9idOnxWdYXLYUFfaY0E7dDnoD5XW	\N	\N
-2	1	local-admin-uuid-001	admin	admin@localhost	\N	\N	\N	\N	$2a$10$mXGMtJR5zt6mgpXqsbP3vOFscBpIoX8sZTsERIf2cE443h3ptQgj2	\N	\N
+1	1	local-test-uuid-001	testadmin	testadmin@example.com	\N	\N	\N	\N	$2b$10$N8Ik43.KrZA..3Z4MdYmpOy0.QOjZIx6aNMgd/5fw/Yau/BLh5APa	\N	\N
+3	1	ffe16281-17a0-412a-b757-add3421f1c24	e2euser-QlSe	e2euser-QlSe@test.local	\N	\N	\N	\N	$2b$10$N8Ik43.KrZA..3Z4MdYmpOy0.QOjZIx6aNMgd/5fw/Yau/BLh5APa	\N	\N
+2	1	local-admin-uuid-001	admin	admin@localhost	\N	\N	\N	\N	$2b$10$N8Ik43.KrZA..3Z4MdYmpOy0.QOjZIx6aNMgd/5fw/Yau/BLh5APa	\N	\N
 \.
 
 
